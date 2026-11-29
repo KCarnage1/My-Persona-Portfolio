@@ -1,0 +1,16 @@
+{
+  "name": "persona-portfolio",
+  "private": true,
+  "description": "Tests for the portfolio site. The site itself has no build step; these packages are only used by the tests.",
+  "scripts": {
+    "serve": "node tests/server.js",
+    "test": "node tests/run.js",
+    "test:smoke": "node tests/smoke.js",
+    "test:axe": "node tests/axe.js",
+    "test:perf": "node tests/perf.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.0",
+    "playwright": "^1.50.0"
+  }
+}

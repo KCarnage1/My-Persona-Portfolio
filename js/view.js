@@ -241,7 +241,12 @@ const View = {
   },
 
   // ↗ marks links that leave the site in a new tab; it is the only arrow used on buttons
+  // the project's own links, plus a button that copies a link straight to this project
   links(p) {
+    const copy = p.id ? `<button type="button" class="btn-mini copy-link" data-copy="${this.esc(p.id)}">Copy link</button>` : "";
+    return this.linkList(p) + copy;
+  },
+  linkList(p) {
     return (p.links || []).map(l => `<a class="btn-mini${l.primary ? " primary" : ""}" href="${this.esc(l.url)}" target="_blank" rel="noopener">${this.esc(l.label)} <span class="ext" aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span></a>`).join("");
   },
 

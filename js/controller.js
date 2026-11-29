@@ -16,9 +16,10 @@ const Controller = {
     View.setTheme(Model.state.theme);
     Model.state.motion = Model.pref("motion", true); View.setMotion(Model.state.motion);
     this.bindMenu(); this.bindKeyboard(); this.bindAudio();
-    addEventListener("popstate", () => this.go(this.fromHash(), false));   // back/forward buttons
+    addEventListener("popstate", () => { this.go(this.fromHash(), false, () => this.openFromHash()); });   // back/forward buttons
     const s = this.fromHash();
-    s === "home" ? View.showScreen("home") : this.enter(s);                // deep links like /#about
+    s === "home" ? View.showScreen("home") : this.enter(s);                // deep links like /#about or /#projects/nebula
+    if (s === "projects") this.openFromHash();
     this.select(0, true);
     let seen = false; try { seen = sessionStorage.getItem("pf:booted") === "1"; sessionStorage.setItem("pf:booted", "1"); } catch {}
     if (/[?&]perf\b/.test(location.search)) View.togglePerf(true);
@@ -30,13 +31,27 @@ const Controller = {
       () => { this.bindOverlays(); this.bindScroll(); },
       () => { this.bindPalette(); this.bindSkills(); },
       () => View.loadGsap(),
+      () => this.bindShare(),
     ];
     const run = () => { const job = later.shift(); if (!job) return; job(); setTimeout(run, 0); };
     requestAnimationFrame(() => setTimeout(run, 0));
   },
 
   /* ---------- navigation ---------- */
-  fromHash() { const s = location.hash.slice(1); return Model.screens.includes(s) ? s : "home"; },
+  // The address can be "#projects" or "#projects/nebula" (a link straight to one project).
+  fromHash() { const s = location.hash.slice(1).split("/")[0]; return Model.screens.includes(s) ? s : "home"; },
+  hashProject() { const m = /^#projects\/([\w-]+)/.exec(location.hash); return m ? Model.projects.findIndex(p => p.id === m[1]) : -1; },
+  // keep the address bar pointing at the project being viewed, so copying it from the browser also works
+  syncHash() {
+    if (Model.state.screen !== "projects") return;
+    const idx = Model.state.modal >= 0 ? Model.state.modal : Model.state.project, id = Model.projects[idx] && Model.projects[idx].id;
+    const want = Model.state.modal >= 0 || !this.narrow.matches ? "#projects/" + id : "#projects";
+    if (id && location.hash !== want) history.replaceState({}, "", want);
+  },
+  openFromHash() {
+    const idx = this.hashProject(); if (idx < 0) return;
+    if (this.narrow.matches) this.openModal(idx); else { Model.state.project = -1; this.selectProject(idx, false); }
+  },
 
   go(screen, push = true, after) {
     if (this.transitioning) return;
@@ -121,6 +136,27 @@ const Controller = {
     Model.state.reposLoaded = true;
   },
 
+  /* ---------- sharing and offline ---------- */
+  bindShare() {
+    document.addEventListener("click", async e => {
+      const b = e.target.closest("[data-copy]"); if (!b) return;
+      const url = location.origin + location.pathname + "#projects/" + b.dataset.copy;
+      try { await navigator.clipboard.writeText(url); View.toast("Link copied"); }
+      catch { prompt("Copy this link:", url); }
+      this.play();
+    });
+    // offline support: a service worker keeps a copy of the site; when a new release is ready the visitor is told
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      const v = (document.querySelector('link[rel=stylesheet]').href.match(/[?&]v=([\w.-]+)/) || [])[1] || "dev";
+      navigator.serviceWorker.register("sw.js?v=" + v).then(reg => {
+        reg.addEventListener("updatefound", () => {
+          const w = reg.installing;
+          w && w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) View.toast("A new version is ready. Reload to get it."); });
+        });
+      }).catch(() => {});
+    }
+  },
+
   bindProjects() {
     View.els.filters.addEventListener("click", e => {
       const b = e.target.closest("[data-filter]"); if (!b || b.dataset.filter === Model.state.filter) return;
@@ -158,6 +194,7 @@ const Controller = {
     if (idx === Model.state.project) return;
     Model.state.project = idx; if (sound) this.play();
     View.showProjectDetail(Model.projects[idx], idx, Model.categories, true);
+    this.syncHash();
   },
 
   openModal(idx, from) {
@@ -166,6 +203,7 @@ const Controller = {
     Model.state.modal = idx; this.play();
     View.renderModal(Model.projects[idx], idx, idx, total, Model.categories, wasOpen);
     if (!wasOpen) { this.lastFocus = from || document.activeElement; View.openOverlay(View.els.modal, View.els.modalPanel); }
+    this.syncHash();
   },
   stepModal(d) {
     const n = Model.projects.length;
@@ -174,6 +212,7 @@ const Controller = {
   closeModal(quiet) {
     if (Model.state.modal < 0) return;
     Model.state.modal = -1; View.closeOverlay(View.els.modal);
+    if (Model.state.screen === "projects" && location.hash.startsWith("#projects/")) history.replaceState({}, "", "#projects");
     if (!quiet) { this.play(); this.lastFocus?.focus?.({ preventScroll: true }); }
   },
 

@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>CV · KCarnage</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="CV of an IT undergraduate: projects, tools, strengths and current focus.">
+<link rel="canonical" href="https://kcarnage1.github.io/My-Persona-Portfolio/cv.html">
+<style>
+@page{size:A4;margin:14mm 15mm}
+body{font:9.6pt/1.42 Arial,Helvetica,sans-serif;color:#111;margin:0}
+.top{display:flex;justify-content:space-between;color:#444;font-size:9.5pt;margin-bottom:4px}
+.top h1{font:inherit;margin:0}
+h2{background:#000;color:#fff;font-size:10pt;letter-spacing:.02em;margin:11px 0 6px;padding:4px 8px;text-transform:uppercase;break-after:avoid}
+p{margin:0 0 5px} .p{margin:0 0 7px;break-inside:avoid} .p b.t{display:block;font-size:10pt;margin-bottom:1px}
+a{color:#111;text-decoration:none} ul{margin:2px 0 0 16px;padding:0} li{margin:0 0 1px}
+.q{background:#000;border:2px solid #1aa0e8;color:#fff;padding:7px 14px;margin:10px 0;break-inside:avoid}
+.q i{font-weight:700;font-size:10pt} .q span{display:block;font-size:8pt;margin-top:2px}
+@media screen{body{max-width:46rem;margin:0 auto;padding:1.5rem 1rem 3rem}.top{flex-wrap:wrap;gap:.3rem 1rem}}
+.nav{margin:0 0 .8rem}.nav a{text-decoration:underline;font-weight:700}
+@media print{.nav{display:none}}
+</style></head><body>
+<main>
+<p class="nav"><a href="./">← Back to the portfolio</a> · <a href="assets/resume/Resume.pdf" download="Resume.pdf">Download as PDF</a></p>
+<div class="top"><h1>Information Technology | Undergraduate Student</h1><span><a href="https://github.com/KCarnage1">github.com/KCarnage1</a> · <a href="./">kcarnage1.github.io/My-Persona-Portfolio</a></span></div>
+
+<h2>Profile</h2>
+<p>I'm studying Information Technology and I want to work in software development or cloud engineering. I like knowing what happens behind an app, from the code on the screen to the server that keeps it running.</p>
+<p>I learn by building something, breaking it and finding out why it broke. Most of what I know comes from small projects where I got stuck, looked things up and kept going until they worked. These days I also test my own code against what goes wrong: storage that fails, bad input, a second user poking at the first one's data.</p>
+
+<h2>Projects</h2>
+<div class="p"><b class="t">Jiran Connect (hackathon project)</b>A community platform for the UAE in Arabic and English. I built it for a hackathon I traveled to, using Next.js, TypeScript and Supabase. Every table has row-level security, RSVPs can't oversell an event and fall back to a waitlist, ID numbers are stored only as hashes, and every screen works right to left. GitHub Actions deploys it to GitHub Pages on each push.</div>
+<div class="p"><b class="t">Nebula</b>A native Windows launcher for Roblox, written in <b>Rust</b> with the egui toolkit. It installs and updates the client from Roblox's own servers, repairs it with checksum checks, and adds a FastFlag manager, an FPS unlocker, a server browser, multiple accounts with sessions encrypted by Windows DPAPI, and a crash-safe rollback that restores the last configuration that launched. It is an independent project and never injects into the game.</div>
+<div class="p"><b class="t">Five Nights at Zayed's</b>A desktop horror game. The engine is my own JavaScript on a canvas, packaged with Electron for Windows and macOS. Online co-op and versus modes run peer to peer over WebRTC, and the game page can't touch Node directly.</div>
+<div class="p"><b class="t">Cloud task manager</b>A task manager with accounts and a board with Waiting, In progress and Finished columns. The front end is plain HTML, CSS and JavaScript and the backend is Java using only the JDK. Passwords are hashed with PBKDF2, sessions are stored as hashes, each user only sees their own tasks, and sign-ins are rate limited. 21 tests cover it, eight of them against the running server. I wrote systemd, Caddy and Docker files for a Linux VM, but I haven't run them on a real one yet.</div>
+<div class="p"><b class="t">Cloud backup tool</b>A Python tool that watches a folder, gzips files that are new or changed and uploads them on a schedule, to a folder or any S3-compatible storage. Failed uploads retry with backoff and stay queued if they keep failing. Restore checks a SHA-256 for every file and refuses anything that doesn't match. The tests include corrupted and malicious files.</div>
+<div class="p"><b class="t">Server monitoring dashboard</b>Live charts of one machine's CPU, memory, disk and network in the browser. Python reads the numbers with psutil and streams them to a JavaScript page. It needs a token to be reached from another machine, sends a strict Content-Security-Policy, and checks the Host header so a web page can't read it through DNS rebinding.</div>
+<div class="p"><b class="t">Library management system</b>A Java program for books, members and loans that saves to files without risking a half-written save. I then rewrote the core rules in C++20 to see how the two languages differ, and ran that version under AddressSanitizer and UBSan.</div>
+<div class="p"><b class="t">UltraNiko Updated</b>A new version of an old ULTRAKILL mod that no longer worked. The original authors and the CC BY 4.0 model creators are credited in full.</div>
+<div class="p"><b class="t">This portfolio</b>Plain HTML, CSS and JavaScript with no framework. It has three looks you can switch between (Persona 5, Persona 5 Royal and Persona 3 Reload), a music player, and animation timed by the clock so its speed doesn't depend on the screen's refresh rate.</div>
+
+<h2>Tools &amp; Technologies</h2>
+<p>Python, Java, JavaScript, TypeScript, C++, Rust, HTML, CSS and a little Luau. Next.js, Supabase, Electron, Docker, Git, GitHub and GitHub Actions. VS Code and the Linux command line. The basics of cloud platforms: virtual machines, storage and networking.</p>
+
+<h2>Strengths</h2>
+<p>Problem-solving and consistency. When something breaks I would rather find the real cause than patch over it, even if that takes longer.</p>
+<p>I'm also curious, I teach myself new things, I try to explain clearly, and I like helping when someone is stuck.</p>
+
+<h2>Interests</h2>
+<p>Gaming, because a good game is a long run of problems to work out, and swimming, which keeps me active and clears my head. I also like anime and writing Luau scripts for Roblox.</p>
+
+<div class="q"><i>“The important thing is not to stop questioning.”</i><span>Albert Einstein</span></div>
+
+<h2>Current Focus</h2>
+<p>I'm building up my cloud engineering basics: how applications get deployed, scaled and kept secure. Next I want to deploy a web app from start to finish on a real cloud machine, with automated deployment and monitoring, so I'm practising on a real setup instead of only reading about it.</p>
+</main>
+</body></html>

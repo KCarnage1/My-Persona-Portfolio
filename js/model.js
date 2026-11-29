@@ -42,6 +42,12 @@ const Model = {
         "Admin and moderation dashboard with role-based access and live stats charts.",
         "Exported as a static site and deployed to GitHub Pages by a GitHub Actions workflow on every push.",
       ],
+      study: {
+        problem: "Newcomers and locals in the UAE have few trustworthy ways to meet through real gatherings, and a platform that holds identity data has to be careful with it.",
+        approach: "A bilingual, right-to-left-ready Next.js app on Supabase where privacy is enforced in the database: row-level security on every table, an append-only moderation log, RSVPs that cannot oversell an event, and ID numbers stored only as salted hashes.",
+        learned: "Doing access control in the database instead of the page means a missed check in the interface cannot expose data. Using CSS logical properties made Arabic layouts mirror without a second stylesheet.",
+        checks: "Built for a hackathon I traveled to. GitHub Actions exports it as a static site and deploys it to GitHub Pages on every push.",
+      },
       stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Supabase", "PostgreSQL", "Framer Motion", "Leaflet"],
       links: [
         { label: "Live demo", url: "https://kcarnage1.github.io/jiran-connect/", primary: true },
@@ -63,8 +69,14 @@ const Model = {
         "Session profiles with their own flags and settings, Discord Rich Presence and a play-time history.",
         "It never injects into the game. It writes the client's documented settings files and starts the unmodified executable. An independent project, not affiliated with Roblox.",
       ],
+      study: {
+        problem: "Roblox's client keeps its settings in several places, and since September 2025 it only honors locally overridden FastFlags that are on an allowlist. Tweaking performance meant editing files by hand and guessing which settings still did anything.",
+        approach: "A native Rust and egui launcher that downloads and updates the client itself, writes the client's documented settings files, and starts the unmodified executable. Settings live in profiles, and every flag in the catalog says whether Roblox's allowlist honors it.",
+        learned: "Anything that edits another program's files has to be able to undo itself. That is why there are configuration snapshots, a checksum-verified repair and a crash-safe boot that restores the last configuration that launched.",
+        checks: "GitHub Actions runs cargo test and builds the release binary on a Windows runner.",
+      },
       stack: ["Rust", "egui", "reqwest", "Windows DPAPI", "GitHub Actions"],
-      links: [{ label: "Code", url: "https://github.com/KCarnage1/Nebula", primary: true }],
+      links: [{ label: "Code", url: "https://github.com/KCarnage1/Nebula", primary: true }, { label: "CI runs", url: "https://github.com/KCarnage1/Nebula/actions" }],
     },
     {
       id: "fnaz", repo: "FiveNightsAtZayeds", cat: "game", year: "2026", color: "#9b5cff", cover: "5 NIGHTS",
@@ -80,6 +92,12 @@ const Model = {
         "Locked-down preload bridge (contextBridge), so the game page never touches Node directly.",
         "Adjustable frame-rate cap, Discord Rich Presence, and a self-test mode that checks every sound and video file decodes before release.",
       ],
+      study: {
+        problem: "A horror game that two people can play together, with no server to run and nothing for players to set up.",
+        approach: "A custom canvas and JavaScript engine packaged with Electron. Online play is peer to peer over WebRTC, joined with a four-letter room code, and the game page reaches the system only through a locked-down preload bridge.",
+        learned: "Peer-to-peer play removes the server but moves the hard problems to the player's network, so the lobby, chat and quick messages had to cope with connections that drop.",
+        checks: "Includes a self-test mode that checks every sound and video file decodes before a release.",
+      },
       stack: ["JavaScript", "Electron", "Canvas", "WebRTC", "PeerJS", "Node.js"],
       links: [
         { label: "Download", url: "https://github.com/KCarnage1/FiveNightsAtZayeds/releases", primary: true },
@@ -97,6 +115,12 @@ const Model = {
         "In-game settings through PluginConfigurator.",
         "Full credits for the original code and every 3D model, including the CC BY 4.0 licensed scans.",
       ],
+      study: {
+        problem: "An older ULTRAKILL mod had stopped working with current versions of the game.",
+        approach: "Recoded it on top of the UltraFumos mod, swapped six item types for Niko plush models, and added in-game settings through PluginConfigurator.",
+        learned: "Reviving someone else's work is mostly about credit and compatibility: the original code and every 3D model are credited, including the CC BY 4.0 licensed scans.",
+        checks: "Tested in the game; there is no automated test suite.",
+      },
       stack: ["Unity", "Modding", "3D assets"],
       links: [{ label: "Code", url: "https://github.com/KCarnage1/UltraNiko-Updated", primary: true }],
     },
@@ -116,8 +140,14 @@ const Model = {
         "Full keyboard control (arrows, number keys, Q/E tabs, a / quick-jump menu, Esc) and reduced-motion support.",
         "A Persona 3-style calendar on the home screen that shows the real date, time of day and moon phase.",
       ],
+      study: {
+        problem: "A portfolio that feels like something and still loads fast, works by keyboard and passes accessibility checks.",
+        approach: "Plain HTML, CSS and JavaScript with no framework. The wallpaper is drawn in a Web Worker on an OffscreenCanvas, screens are built ahead of time while the browser is idle, and the three looks share one layout through CSS variables.",
+        learned: "Most of the work was measuring. Profiling showed one animation library and one full-screen canvas causing nearly all the stutter, and moving each off the main thread fixed more than any amount of tuning inside it.",
+        checks: "Playwright smoke tests and an axe-core accessibility scan run in GitHub Actions on every push, across all three looks, desktop and mobile.",
+      },
       stack: ["HTML", "CSS", "JavaScript", "Canvas", "GSAP", "GitHub API"],
-      links: [{ label: "Code", url: "https://github.com/KCarnage1/My-Persona-Portfolio", primary: true }],
+      links: [{ label: "Code", url: "https://github.com/KCarnage1/My-Persona-Portfolio", primary: true }, { label: "CI runs", url: "https://github.com/KCarnage1/My-Persona-Portfolio/actions" }],
     },
 
     {
@@ -136,8 +166,14 @@ const Model = {
         "21 automated checks, including HTTP tests for sessions, cross-site requests, rate limits and cross-user access.",
         "Dockerfile, systemd unit and Caddy config for a cloud VM. Built and tested locally; the deployment files are untested on a real VM.",
       ],
+      study: {
+        problem: "A person or small team needs private task boards with accounts, without running a framework or a database server.",
+        approach: "A Java backend using only the JDK and a plain JavaScript front end. Data is one JSON file written atomically. Passwords use PBKDF2, sessions are stored as hashes, every query is scoped to the signed-in user, and sign-ins are rate limited.",
+        learned: "Writing the security tests changed the design: if a test can't prove one user cannot reach another's tasks, the code isn't finished. The deployment files are written but have not been run on a real VM yet.",
+        checks: "21 tests, the last eight against the running server over HTTP. GitHub Actions runs them and builds the Docker image on every push.",
+      },
       stack: ["Java 21", "JDK HTTP server", "JavaScript", "HTML", "CSS", "Docker", "systemd", "Caddy"],
-      links: [{ label: "Code", url: "https://github.com/KCarnage1/cloud-task-manager", primary: true }],
+      links: [{ label: "Code", url: "https://github.com/KCarnage1/cloud-task-manager", primary: true }, { label: "CI runs", url: "https://github.com/KCarnage1/cloud-task-manager/actions" }],
     },
     {
       id: "backup-tool", repo: "cloud-backup-tool", cat: "tool", year: "2026", color: "#38bdf8", cover: "BACKUP",
@@ -152,8 +188,14 @@ const Model = {
         "Found and fixed two failure-handling bugs by running it against broken storage; both have regression tests.",
         "30 tests, including the S3 backend against a mocked server.",
       ],
+      study: {
+        problem: "Backups that fail without telling anyone are worse than no backups.",
+        approach: "Compare files by size and modification time and only hash when those differ, gzip each changed file, upload with exponential backoff, and keep anything that still fails queued in a state file written atomically. Restore verifies a SHA-256 for every file.",
+        learned: "The bugs came from the failure paths, not the happy path: a cleanup step that raised inside an error handler skipped the retries, and a catch-all mislabelled storage errors. Each one got a regression test.",
+        checks: "A pytest suite covers change detection, retries, restore round trips, corrupted and malicious files, the command line and the S3 backend against a mocked server. GitHub Actions runs it.",
+      },
       stack: ["Python 3.11", "gzip", "SHA-256", "TOML", "S3 API", "pytest"],
-      links: [{ label: "Code", url: "https://github.com/KCarnage1/cloud-backup-tool", primary: true }],
+      links: [{ label: "Code", url: "https://github.com/KCarnage1/cloud-backup-tool", primary: true }, { label: "CI runs", url: "https://github.com/KCarnage1/cloud-backup-tool/actions" }],
     },
     {
       id: "monitoring", repo: "server-monitoring-dashboard", cat: "web", year: "2026", color: "#4ade80", cover: "MONITOR",
@@ -170,8 +212,14 @@ const Model = {
         "Charts are drawn on canvas with no libraries, with text summaries for screen readers.",
         "25 Python tests and 7 JavaScript tests.",
       ],
+      study: {
+        problem: "Seeing one machine's CPU, memory, disk and network at a glance without installing an agent, an account or a cloud service.",
+        approach: "Python reads the numbers with psutil and streams them over Server-Sent Events to a canvas front end with no libraries. It binds to localhost, refuses a public address without a token, checks the Host header and sends a strict Content-Security-Policy.",
+        learned: "Real machines break naive assumptions: read-only image filesystems are always full and caused permanent false alarms, and a strict CSP blocked inline styles until widths were set through the DOM.",
+        checks: "25 Python tests and 7 JavaScript tests, run by GitHub Actions.",
+      },
       stack: ["Python", "psutil", "Server-Sent Events", "JavaScript", "Canvas", "HTML", "CSS"],
-      links: [{ label: "Code", url: "https://github.com/KCarnage1/server-monitoring-dashboard", primary: true }],
+      links: [{ label: "Code", url: "https://github.com/KCarnage1/server-monitoring-dashboard", primary: true }, { label: "CI runs", url: "https://github.com/KCarnage1/server-monitoring-dashboard/actions" }],
     },
     {
       id: "library", repo: "library-management-system", cat: "tool", year: "2026", color: "#fb923c", cover: "LIBRARY",
@@ -185,8 +233,14 @@ const Model = {
         "The C++20 port uses value types and RAII with no raw new, and runs clean under AddressSanitizer and UBSan.",
         "11 Java tests and 8 C++ tests share the same scenarios; CI runs both.",
       ],
+      study: {
+        problem: "Comparing two languages fairly means writing the same rules twice and proving they behave the same.",
+        approach: "The full program in Java with file-based storage and atomic saves, and the core rules rewritten in C++20 with value types and no raw new. Both pass the same scenarios in their own test suites.",
+        learned: "The port made one difference obvious: a reference into a Java collection stays valid, while a reference into a C++ vector only lasts until the next change, so the C++ tests copy what they need before borrowing again.",
+        checks: "11 Java tests and 8 C++ tests share the same scenarios, and the C++ suite is also run under AddressSanitizer and UBSan. GitHub Actions runs both suites.",
+      },
       stack: ["Java 21", "C++20", "CMake", "ASan / UBSan"],
-      links: [{ label: "Code", url: "https://github.com/KCarnage1/library-management-system", primary: true }],
+      links: [{ label: "Code", url: "https://github.com/KCarnage1/library-management-system", primary: true }, { label: "CI runs", url: "https://github.com/KCarnage1/library-management-system/actions" }],
     },
   ],
 

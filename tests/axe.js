@@ -20,7 +20,9 @@ async function run(base, { themes = THEMES, gamuts = ["srgb", "p3"] } = {}) {
     await p.keyboard.press("?"); await p.waitForTimeout(600); await scan(p, L + " help"); await p.keyboard.press("Escape"); await p.waitForTimeout(500);
     await p.keyboard.press("/"); await p.waitForTimeout(600); await scan(p, L + " quick jump"); await p.keyboard.press("Escape"); await p.waitForTimeout(500);
     await p.click("#music-btn"); await p.waitForTimeout(500); await scan(p, L + " music player"); await p.keyboard.press("Escape"); await p.waitForTimeout(400);
-    await p.keyboard.press("1"); await p.waitForTimeout(2400);
+    await p.goto(base + "cv.html"); await p.waitForTimeout(500); await scan(p, L + " cv page");
+    await p.goto(base + "404.html"); await p.waitForTimeout(500); await scan(p, L + " 404 page");
+    await p.goto(base + "#projects"); await p.waitForTimeout(2400);
     if (tag === "mobile") { await p.click('.pj-item[data-idx="4"]'); await p.waitForTimeout(800); await scan(p, L + " project details"); }
     await p.context().close();
   }

@@ -241,6 +241,13 @@ const View = {
   },
 
   // ↗ marks links that leave the site in a new tab; it is the only arrow used on buttons
+  // Case study: why it exists, how it works, what the build taught, and how it is checked. Collapsed so the details stay short.
+  study(p) {
+    const st = p.study; if (!st) return "";
+    const row = (k, v) => v ? `<dt>${k}</dt><dd>${this.esc(v)}</dd>` : "";
+    return `<details class="study"><summary>Case study</summary><dl>${row("The problem", st.problem)}${row("The approach", st.approach)}${row("What I learned", st.learned)}${row("How it is checked", st.checks)}</dl></details>`;
+  },
+
   // the project's own links, plus a button that copies a link straight to this project
   links(p) {
     const copy = p.id ? `<button type="button" class="btn-mini copy-link" data-copy="${this.esc(p.id)}">Copy link</button>` : "";
@@ -297,6 +304,7 @@ const View = {
         <h3 class="pj-h">${this.splitTitle(p.title)}</h3>
         <p class="m-lead">${this.esc(p.desc)}</p>
         ${p.highlights ? `<h4>Highlights</h4><ol class="hl-list">${p.highlights.map(h => `<li>${this.esc(h)}</li>`).join("")}</ol>` : ""}
+        ${this.study(p)}
         ${p.stack ? `<h4>Built with</h4><ul class="stack">${p.stack.map(x => `<li>${this.esc(x)}</li>`).join("")}</ul>` : ""}
         <div class="actions">${this.links(p) || '<span class="soon">Repo coming soon</span>'}</div>
       </div>`;
@@ -382,6 +390,7 @@ const View = {
         <h2 id="m-title">${this.splitTitle(p.title)}</h2>
         <p class="m-lead">${this.esc(p.desc)}</p>
         ${p.highlights ? `<h3>Highlights</h3><ol class="hl-list">${p.highlights.map(h => `<li>${this.esc(h)}</li>`).join("")}</ol>` : ""}
+        ${this.study(p)}
         ${p.stack ? `<h3>Built with</h3><ul class="stack">${p.stack.map(s => `<li>${this.esc(s)}</li>`).join("")}</ul>` : ""}
         <div class="actions">${this.links(p) || '<span class="soon">Repo coming soon</span>'}</div>
         <div class="m-nav"><button class="btn-mini" data-step="-1">← Previous</button><span>${pos + 1} / ${total}</span><button class="btn-mini" data-step="1">Next →</button></div>

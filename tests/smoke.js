@@ -23,10 +23,11 @@ async function run(base) {
       const r = await p.evaluate(t => {
         const root = t === "desktop" ? document.getElementById("pj-detail") : document.getElementById("modal-body");
         const imgs = [...root.querySelectorAll(".shot img")];
-        return { imgOk: imgs.length > 0 && imgs.every(x => x.complete && x.naturalWidth > 0), links: root.querySelectorAll(".actions a").length };
+        return { imgOk: imgs.length > 0 && imgs.every(x => x.complete && x.naturalWidth > 0), links: root.querySelectorAll(".actions a").length, study: root.querySelectorAll(".study dd").length === 4 };
       }, tag);
       if (!r.imgOk) bad(`${label}: screenshot did not load for project ${i + 1}`);
       if (!r.links) bad(`${label}: no links for project ${i + 1}`);
+      if (!r.study) bad(`${label}: project ${i + 1} has no case study`);
       if (tag === "mobile") { await p.keyboard.press("Escape"); await p.waitForTimeout(400); }
     }
 
@@ -94,7 +95,7 @@ async function run(base) {
     }
     await p.context().close();
   }
-  for (const f of ["manifest.webmanifest", "robots.txt", "sitemap.xml", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/maskable-512.png", "assets/icons/apple-touch-icon.png", "sw.js"]) {
+  for (const f of ["manifest.webmanifest", "robots.txt", "sitemap.xml", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/maskable-512.png", "assets/icons/apple-touch-icon.png", "sw.js", "cv.html", "404.html"]) {
     const r = await fetch(base + f); if (!r.ok) bad(`${f} returned ${r.status}`);
   }
   { const m = await (await fetch(base + "manifest.webmanifest")).json();

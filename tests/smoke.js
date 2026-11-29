@@ -12,6 +12,8 @@ async function run(base) {
     const label = `${theme} ${tag}`, p = await newPage(b, { viewport, theme });
     collector(label, problems)(p);
     await p.goto(base + "#projects"); await p.waitForTimeout(2600);
+    const fonts = await p.evaluate(() => document.fonts.ready.then(() => [...document.fonts].filter(f => f.status === "loaded").map(f => f.family.replace(/"/g, "") + " " + f.weight)));
+    if (!fonts.some(f => f.startsWith("Anton")) || !fonts.some(f => f.startsWith("Archivo"))) bad(`${label}: local fonts did not load (${fonts.join(", ")})`);
     const n = await p.$$eval(".pj-item", e => e.length);
     if (n < 8) bad(`${label}: only ${n} projects listed`);
 

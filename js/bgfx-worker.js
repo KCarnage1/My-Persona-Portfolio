@@ -10,14 +10,9 @@ self.onmessage = e => {
     if (ok) { try { ok = !!new OffscreenCanvas(2, 2).getContext("2d"); } catch { ok = false; } }
     self.postMessage({ type: ok ? "ready" : "unsupported" });
   } else if (d.type === "init") {
-    // The banners on the contact screen use the page's display font. A worker doesn't share the page's fonts, so it loads its own
-    // copy; until that arrives (or if it can't) the banners use Impact or a bold sans-serif.
-    if (self.fonts && typeof FontFace !== "undefined") {
-      fetch("https://fonts.googleapis.com/css2?family=Anton&display=swap").then(r => r.text()).then(css => {
-        const u = /url\((https:[^)]+)\)/.exec(css); if (!u) return;
-        return new FontFace("Anton", `url(${u[1]})`).load().then(ff => self.fonts.add(ff));
-      }).catch(() => {});
-    }
+    // The banners on the contact screen use the page's display font. A worker doesn't share the page's fonts, so it loads the same
+    // local file itself; until it arrives (or if it can't) the banners use Impact or a bold sans-serif.
+    if (self.fonts && typeof FontFace !== "undefined" && d.fontUrl) new FontFace("Anton", `url(${d.fontUrl})`).load().then(ff => self.fonts.add(ff)).catch(() => {});
     api = createBgfx(d.canvas, { reduced: d.reduced, p3: d.p3, maxPx: 3.2e6, raf, makeLayer: (w, h) => new OffscreenCanvas(w, h) });
     api.resize(d.w, d.h, d.dpr); api.set(d.scene, d.theme); api.start();
   } else if (!api) return;

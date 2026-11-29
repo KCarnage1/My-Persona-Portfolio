@@ -58,6 +58,10 @@ const View = {
     return true;
   },
 
+  // Screenshots ship as WebP (about 40% smaller than the JPG); if a browser can't show WebP the same file name with .jpg is used.
+  webp: src => String(src).replace(/\.jpg$/, ".webp"),
+  fallback: "this.onerror=null;this.src=this.src.replace('.webp','.jpg')",
+
   hash(str) { let h = 9; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 387420489); return (h ^ (h >>> 9)) >>> 0; },
   esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
   md: s => s.replace(/\*\*(.+?)\*\*/g, '<strong class="hl">$1</strong>'),
@@ -220,15 +224,15 @@ const View = {
   media(p, n, label) {
     if (!p.shots || !p.shots.length) return this.cover(p, n, label);
     const [first] = p.shots;
-    return `<div class="gallery"><figure class="shot"><img src="${this.esc(first.src)}" alt="${this.esc(first.alt)}" width="1280" height="720" decoding="async">
+    return `<div class="gallery"><figure class="shot"><img src="${this.esc(this.webp(first.src))}" alt="${this.esc(first.alt)}" width="1280" height="720" decoding="async" onerror="${this.fallback}">
       <figcaption>${this.esc(first.alt)}</figcaption></figure>
-      ${p.shots.length > 1 ? `<div class="thumbs" role="group" aria-label="Screenshots">${p.shots.map((sh, i) => `<button class="thumb-btn" data-shot="${i}" aria-pressed="${i === 0}"><img src="${this.esc(sh.src)}" alt="" width="1280" height="720" loading="lazy" decoding="async"><span class="sr-only">Show screenshot ${i + 1}: ${this.esc(sh.alt)}</span></button>`).join("")}</div>` : ""}</div>`;
+      ${p.shots.length > 1 ? `<div class="thumbs" role="group" aria-label="Screenshots">${p.shots.map((sh, i) => `<button class="thumb-btn" data-shot="${i}" aria-pressed="${i === 0}"><img src="${this.esc(this.webp(sh.src))}" alt="" width="1280" height="720" loading="lazy" decoding="async" onerror="${this.fallback}"><span class="sr-only">Show screenshot ${i + 1}: ${this.esc(sh.alt)}</span></button>`).join("")}</div>` : ""}</div>`;
   },
   showShot(btn, p) {
     const g = btn.closest(".gallery"), sh = p.shots[+btn.dataset.shot], img = g.querySelector(".shot img");
     g.querySelectorAll(".thumb-btn").forEach(b => b.setAttribute("aria-pressed", b === btn));
     g.querySelector("figcaption").textContent = sh.alt;
-    const swap = () => { img.src = sh.src; img.alt = sh.alt; };
+    const swap = () => { img.onerror = () => { img.onerror = null; img.src = sh.src; }; img.src = this.webp(sh.src); img.alt = sh.alt; };
     if (this.reduced) { swap(); return; }
     // slide the old shot out, swap while it is invisible, slide the new one in (no GSAP, so no style reads)
     img.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-20px)" }], { duration: 150, easing: "ease-in", fill: "forwards" }).finished
@@ -260,7 +264,7 @@ const View = {
       const [st, cls] = this.status(p);
       return `<li><button class="pj-item" data-idx="${idx}" data-cat="${p.cat}" aria-pressed="false" aria-controls="pj-detail" style="--pc:${p.color}">
         <span class="pj-num">${String(idx + 1).padStart(2, "0")}</span>
-        <span class="pj-mini" aria-hidden="true">${p.shots ? `<img src="${this.esc(p.shots[0].src)}" alt="" width="1280" height="720" loading="lazy" decoding="async">` : ""}</span>
+        <span class="pj-mini" aria-hidden="true">${p.shots ? `<img src="${this.esc(this.webp(p.shots[0].src))}" alt="" width="1280" height="720" loading="lazy" decoding="async" onerror="${this.fallback}">` : ""}</span>
         <span class="pj-text"><span class="pj-title">${this.esc(this.nice(p.title))}</span><span class="pj-tag">${this.esc(p.tag)}</span></span>
         <span class="pj-st ${cls}">${st}</span></button></li>`;
     };

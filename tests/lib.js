@@ -7,6 +7,8 @@ function collector(label, problems) {
   return page => {
     page.on("pageerror", e => problems.push(`${label} page error: ${e.message}`));
     page.on("console", m => { if (m.type() === "error" && !IGNORED.test(m.text())) problems.push(`${label} console: ${m.text().slice(0, 160)}`); });
+    // the site must only talk to itself, plus the two things it does on purpose (the GitHub repo list and the contact relay)
+    page.on("request", r => { const u = r.url(); if (!/^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(u) && !/^https:\/\/(api\.github\.com|formsubmit\.co)\//.test(u)) problems.push(`${label} outside request: ${u.slice(0, 100)}`); });
     page.on("response", r => { if (r.status() >= 400 && r.url().startsWith("http://127.0.0.1")) problems.push(`${label} HTTP ${r.status()} ${r.url()}`); });
   };
 }

@@ -21,7 +21,7 @@
   function onWorker() {
     let w, done = false;
     const fail = () => { if (done) return; done = true; try { w && w.terminate(); } catch {} onMain(); };
-    try { w = new Worker("js/bgfx-worker.js?v=20261127a"); } catch { fail(); return; }
+    try { w = new Worker("js/bgfx-worker.js?v=20261128b"); } catch { fail(); return; }
     const timer = setTimeout(fail, 1500);
     w.onerror = () => { clearTimeout(timer); fail(); };
     w.onmessage = e => {
@@ -31,7 +31,7 @@
       done = true; mode = "worker"; w.onmessage = m => { if (m.data.type === "stats") last = m.data.data; };
       const off = canvas.transferControlToOffscreen();
       send = d => w.postMessage(d);
-      w.postMessage({ type: "init", canvas: off, reduced, p3, ...info() }, [off]);
+      w.postMessage({ type: "init", canvas: off, reduced, p3, fontUrl: new URL("assets/fonts/anton-400.woff2", location.href).href, ...info() }, [off]);
     };
     w.postMessage({ type: "probe" });
   }

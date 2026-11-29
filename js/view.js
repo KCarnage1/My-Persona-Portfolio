@@ -24,9 +24,10 @@ const View = {
     this.els.tabs = [...document.querySelectorAll(".tab")];
     this.els.menuItems.forEach((m, i) => m.style.setProperty("--m", i));
     document.querySelectorAll("[data-ransom]").forEach(el => this.ransomize(el));
-    this.els.sfx.volume = 0.4;
+    this.els.sfx.volume = 0.4;   // the click sound is fetched after startup (loadSfx), so it never competes with the first paint
     this.gsap = null;   // GSAP is only used for the skill radar and the repo-card reveal, so it loads later (see loadGsap)
     this.startClock(); this.startParallax(); this.startCursor(); this.startTilt();
+    document.documentElement.classList.add("ready");
   },
 
   // Loads GSAP and ScrollTrigger (about 115 KB to parse and run) after the page is up, instead of before the first paint.
@@ -192,6 +193,7 @@ const View = {
     setTimeout(leave, 900);
   },
 
+  loadSfx() { const a = this.els.sfx; if (!a.src && a.dataset.src) { a.src = a.dataset.src; a.preload = "auto"; a.load(); } },
   playSelect() { try { this.els.sfx.currentTime = 0; const p = this.els.sfx.play(); p && p.catch && p.catch(() => {}); } catch {} },
   setSound(on) { this.els.soundBtn.setAttribute("aria-pressed", on); },
   setTheme(id) {
@@ -200,7 +202,7 @@ const View = {
     const b = document.getElementById("theme-btn");
     if (b) { b.firstElementChild.textContent = t.short; b.lastElementChild.textContent = "Switch theme. Current: " + t.name; }
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.color;
-    if (!this.cursorsLoaded) { this.cursorsLoaded = true; ["p5r", "p3r"].forEach(n => ["normal", "link"].forEach(k => { new Image().src = `assets/cursors/${n}-${k}.png`; })); }
+    if (!this.cursorsLoaded) { this.cursorsLoaded = true; (window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => ["p5r", "p3r"].forEach(n => ["normal", "link"].forEach(k => { new Image().src = `assets/cursors/${n}-${k}.png`; }))); }
     this.refreshCursor && this.refreshCursor();
     if (typeof Music !== "undefined") Music.forTheme();
     if (typeof Music !== "undefined" && Music.viz) Music.draw();

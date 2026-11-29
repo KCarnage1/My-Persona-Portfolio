@@ -31,6 +31,7 @@ const Controller = {
       () => { this.bindOverlays(); this.bindScroll(); },
       () => { this.bindPalette(); this.bindSkills(); },
       () => View.loadGsap(),
+      () => View.loadSfx(),
       () => this.bindShare(),
       () => this.bindGamepad(),
     ];

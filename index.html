@@ -7,6 +7,7 @@
 <meta name="description" content="Portfolio of an IT undergraduate focused on software development and cloud engineering: web apps, a desktop horror game, a game mod and cloud tools, with source code, screenshots, skills and contact.">
 <meta name="theme-color" content="#2160f0">
 <meta name="color-scheme" content="dark">
+<script>/* hide the cut-out lettering until its font is ready, so nothing visibly jumps when it arrives (never longer than 1.5 s) */(function(){var d=document.documentElement,f=function(){d.classList.remove("fl")};d.classList.add("fl");setTimeout(f,1500);setTimeout(function(){d.classList.add("ready")},3000);if(document.fonts&&document.fonts.load){document.fonts.load("400 1em Anton").then(f,f)}})();</script>
 <script>try{var t=JSON.parse(localStorage.getItem("pf:theme"));if(t==="p5r"||t==="p3r")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="canonical" href="https://kcarnage1.github.io/My-Persona-Portfolio/">
 <meta property="og:type" content="website">
@@ -26,12 +27,14 @@
 <meta name="twitter:image" content="https://kcarnage1.github.io/My-Persona-Portfolio/assets/og.jpg">
 <meta name="twitter:image:alt" content="KCARNAGE in cut-out lettering on a blue card with screenshots of three projects">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23e60012'/%3E%3Cpolygon points='50,8 60,38 92,38 66,57 76,88 50,70 24,88 34,57 8,38 40,38' fill='%23000'/%3E%3C/svg%3E">
+<noscript><style>html:not(.ready) #shell{visibility:visible!important}</style></noscript>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"KCarnage","url":"https://kcarnage1.github.io/My-Persona-Portfolio/","description":"Portfolio of an IT undergraduate: web apps, a desktop horror game, a game mod and cloud tools."}</script>
 <link rel="preload" href="assets/fonts/anton-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/archivo-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261129a">
+<link rel="stylesheet" href="css/style.css?v=20261129h">
 </head>
 <body data-screen="home" class="booting">
 
@@ -49,7 +52,7 @@
   <div class="wipe-label"><span class="wipe-kicker" id="wipe-kicker"></span><span class="ransom" id="wipe-text"></span></div>
 </div>
 <div id="cursor" aria-hidden="true"></div>
-<audio id="sfx-select" src="assets/sfx/select.mp3" preload="auto"></audio>
+<audio id="sfx-select" data-src="assets/sfx/select.mp3" preload="none"></audio>
 
 <div id="shell">
   <header id="hud-top">
@@ -253,11 +256,11 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/bgfx-core.js?v=20261129a" defer></script>
-<script src="js/bgfx.js?v=20261129a" defer></script>
-<script src="js/model.js?v=20261129a" defer></script>
-<script src="js/view.js?v=20261129a" defer></script>
-<script src="js/music.js?v=20261129a" defer></script>
-<script src="js/controller.js?v=20261129a" defer></script>
+<script src="js/bgfx-core.js?v=20261129h" defer></script>
+<script src="js/bgfx.js?v=20261129h" defer></script>
+<script src="js/model.js?v=20261129h" defer></script>
+<script src="js/view.js?v=20261129h" defer></script>
+<script src="js/music.js?v=20261129h" defer></script>
+<script src="js/controller.js?v=20261129h" defer></script>
 </body>
 </html>

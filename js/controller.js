@@ -32,6 +32,7 @@ const Controller = {
       () => { this.bindPalette(); this.bindSkills(); },
       () => View.loadGsap(),
       () => this.bindShare(),
+      () => this.bindGamepad(),
     ];
     const run = () => { const job = later.shift(); if (!job) return; job(); setTimeout(run, 0); };
     requestAnimationFrame(() => setTimeout(run, 0));
@@ -134,6 +135,42 @@ const Controller = {
     if (!live) { View.repoError(); return; }      // retried on the next visit or with the button
     View.renderRepos(repos, Model);
     Model.state.reposLoaded = true;
+  },
+
+  /* ---------- game controller ---------- */
+  // A controller drives the same keyboard actions: d-pad or left stick to move, A to confirm, B to go back, LB and RB to switch
+  // sections, Select to search, Start for help. Polling only runs while a controller is connected.
+  bindGamepad() {
+    if (!navigator.getGamepads) return;
+    const MAP = { 12: "ArrowUp", 13: "ArrowDown", 14: "ArrowLeft", 15: "ArrowRight", 1: "Escape", 4: "q", 5: "e", 8: "/", 9: "?" };
+    const state = {}, send = key => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    const confirm = () => {
+      const el = document.activeElement;
+      if (el && el !== document.body && /^(BUTTON|A|SUMMARY)$/.test(el.tagName)) el.click(); else send("Enter");
+    };
+    let raf = 0, last = 0;
+    const poll = ts => {
+      const pads = [...navigator.getGamepads()].filter(Boolean);
+      if (!pads.length) { raf = 0; return; }
+      const down = new Set();
+      for (const pad of pads) {
+        pad.buttons.forEach((b, i) => { if (b.pressed && (i === 0 || MAP[i])) down.add(i); });
+        const [x = 0, y = 0] = pad.axes;
+        if (y < -.6) down.add(12); if (y > .6) down.add(13); if (x < -.6) down.add(14); if (x > .6) down.add(15);
+      }
+      for (const i of [0, 1, 4, 5, 8, 9, 12, 13, 14, 15]) {
+        const was = state[i];
+        if (down.has(i)) {
+          // fire on press, then repeat directions while held (after 350 ms, then every 120 ms)
+          if (!was) { state[i] = { next: ts + 350 }; i === 0 ? confirm() : send(MAP[i]); }
+          else if (i >= 12 && ts >= was.next) { was.next = ts + 120; send(MAP[i]); }
+        } else state[i] = null;
+      }
+      raf = requestAnimationFrame(poll);
+    };
+    const begin = () => { if (!raf) raf = requestAnimationFrame(poll); };
+    addEventListener("gamepadconnected", () => { begin(); View.toast("Controller connected"); });
+    if ([...navigator.getGamepads()].some(Boolean)) begin();
   },
 
   /* ---------- sharing and offline ---------- */

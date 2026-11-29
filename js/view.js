@@ -185,7 +185,8 @@ const View = {
         .then(() => { w.style.display = "none"; [...panes, lab].forEach(p => p.getAnimations().forEach(a => a.cancel())); done(); });
     };
     if (!full) { leave(); return; }
-    this.ransomize(this.els.wipeText, "TAKE YOUR TIME"); this.els.wipeKicker.textContent = "Welcome";
+    const bt = (Model.themes.find(t => t.id === Model.state.theme) || Model.themes[0]).boot;   // each look opens with its own title card
+    this.ransomize(this.els.wipeText, bt[0]); this.els.wipeKicker.textContent = bt[1];
     lab.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
     addEventListener("keydown", leave, true); addEventListener("pointerdown", leave, true);
     setTimeout(leave, 900);

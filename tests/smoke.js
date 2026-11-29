@@ -114,6 +114,30 @@ async function run(base) {
     await ctx.close();
   }
 
+  // Phase 4: game controller (a mocked pad), and a look-specific boot card
+  { const p = await newPage(b, { theme: "p3r" }); collector("gamepad", problems)(p);
+    await p.addInitScript(() => { window.__pad = { buttons: Array.from({ length: 16 }, () => ({ pressed: false })), axes: [0, 0] }; navigator.getGamepads = () => [window.__pad]; });
+    await p.goto(base); await p.waitForTimeout(3200);
+    await p.evaluate(() => dispatchEvent(new Event("gamepadconnected")));
+    const tap = async i => { await p.evaluate(i => { __pad.buttons[i].pressed = true; }, i); await p.waitForTimeout(120); await p.evaluate(i => { __pad.buttons[i].pressed = false; }, i); await p.waitForTimeout(160); };
+    await tap(13); await tap(13);   // down twice: second menu item
+    const sel = await p.evaluate(() => Model.state.menuIndex);
+    if (sel !== 2) bad(`gamepad: d-pad down twice should select item 3, got ${sel}`);
+    await tap(0); await p.waitForTimeout(2200);   // A opens it
+    const scr = await p.evaluate(() => document.body.dataset.screen);
+    if (scr !== "about") bad(`gamepad: A should open the selected section (About), got ${scr}`);
+    await tap(5); await p.waitForTimeout(2200);   // RB: next section
+    if (await p.evaluate(() => document.body.dataset.screen) !== "contact") bad("gamepad: RB did not go to the next section");
+    await tap(1); await p.waitForTimeout(2200);   // B: back to the menu
+    await p.context().close(); }
+  for (const [theme, word] of [["p5", "TAKE YOUR TIME"], ["p5r", "CURTAIN UP"], ["p3r", "DARK HOUR"]]) {
+    const p = await newPage(b, { theme }); await p.goto(base);
+    await p.waitForTimeout(150);
+    const txt = await p.evaluate(() => document.querySelector("#wipe-text .sr-only").textContent.trim());
+    if (txt !== word) bad(`boot card for ${theme} said "${txt}", expected "${word}"`);
+    await p.context().close();
+  }
+
   await b.close();
   console.log(log.join("\n"));
   return problems;

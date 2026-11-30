@@ -78,7 +78,7 @@ async function run(base) {
     await p.context().close();
   }
 
-  // Phase 2: deep links, copy link, installable files, offline
+  // deep links, Copy link, installable files, offline
   for (const [viewport, tag] of [[{ width: 1360, height: 900 }, "desktop"], [{ width: 390, height: 844 }, "mobile"]]) {
     const p = await newPage(b, { viewport, theme: "p3r" }); collector("deep link " + tag, problems)(p);
     await p.goto(base + "#projects/nebula"); await p.waitForTimeout(3000);
@@ -114,13 +114,13 @@ async function run(base) {
     await ctx.close();
   }
 
-  // Phase 4: game controller (a mocked pad), and a look-specific boot card
+  // game controller (a mocked pad) and the look-specific boot card
   { const p = await newPage(b, { theme: "p3r" }); collector("gamepad", problems)(p);
     await p.addInitScript(() => { window.__pad = { buttons: Array.from({ length: 16 }, () => ({ pressed: false })), axes: [0, 0] }; navigator.getGamepads = () => [window.__pad]; });
     await p.goto(base); await p.waitForTimeout(3200);
     await p.evaluate(() => dispatchEvent(new Event("gamepadconnected")));
     const tap = async i => { await p.evaluate(i => { __pad.buttons[i].pressed = true; }, i); await p.waitForTimeout(120); await p.evaluate(i => { __pad.buttons[i].pressed = false; }, i); await p.waitForTimeout(160); };
-    await tap(13); await tap(13);   // down twice: second menu item
+    await tap(13); await tap(13);   // down twice: third menu item
     const sel = await p.evaluate(() => Model.state.menuIndex);
     if (sel !== 2) bad(`gamepad: d-pad down twice should select item 3, got ${sel}`);
     await tap(0); await p.waitForTimeout(2200);   // A opens it

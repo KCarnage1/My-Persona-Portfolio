@@ -8,8 +8,7 @@
    env = { reduced, raf, makeLayer(w, h) } */
 function createBgfx(c, env) {
   const reduced = env.reduced, requestAnimationFrame = env.raf, R = Math.random, TAU = Math.PI * 2;
-  // On wide-gamut (Display P3) screens such as Mac and OLED displays the canvas is created in P3, and the main accents are given
-  // as P3 colours, so the reds and blues use the screen's full range instead of being limited to sRGB.
+  // On wide-gamut (Display P3) screens the canvas is created in P3 and the main accents use P3 colours, so they get the screen's full range.
   let ctx = null;
   if (env.p3) { try { ctx = c.getContext("2d", { alpha: false, colorSpace: "display-p3" }); } catch { ctx = null; } }
   if (!ctx) ctx = c.getContext("2d", { alpha: false });
@@ -27,11 +26,9 @@ function createBgfx(c, env) {
   let paused = false, holds = 0, lastT = 0, running = false, f = 1, prevT = 0, lastRaf = 0, frameMs = 0, skipN = 0, tick = 0, phase = 0;   // f = frames elapsed at 60 Hz, so motion speed never depends on the refresh rate
   const redrawStill = () => { if (reduced || paused) requestAnimationFrame(still); };
 
-  /* ---------- drawing helpers ---------- */
-  // Static gradients are painted once into an offscreen canvas and then blitted, which is far cheaper than rebuilding a
-  // gradient every frame and avoids the garbage that causes small stutters.
-  // Dark gradients show visible bands on OLED screens (8 bits is too few steps for a slow fade to black), so a little noise of
-  // plus or minus one or two levels is added to each static layer once. It is invisible as noise but breaks the bands up.
+  // drawing helpers
+  // Static gradients are painted once into an offscreen canvas and blitted, which is cheaper than rebuilding them every frame and avoids stutter-causing garbage.
+  // Dark gradients band visibly on OLED, so each static layer gets a little noise (plus or minus one or two levels), once.
   const dither = g => {
     try {
       const img = g.getImageData(0, 0, W, H), d = img.data;
@@ -135,7 +132,7 @@ function createBgfx(c, env) {
     });
   }
 
-  /* ---------- Persona 5 and Persona 5 Royal: one set of scenes, two palettes ---------- */
+  // Persona 5 and Persona 5 Royal: one set of scenes, two palettes
   const slashScenes = pal => ({
     home(t) {      // slashes, a star and a clock ring
       diag(pal.base); slashes(pal.slashes, 3, t, .34, H * .55); thin(pal.line, [.46], t, H * .55);
@@ -184,7 +181,7 @@ function createBgfx(c, env) {
     rays: [wideHex("#b8000f"), wideHex("#d9a400")], bandB: wideHex("#ffc61a"), bandInk: "#000",
   });
 
-  /* ---------- Persona 3 Reload: the moon, the clock, the Dark Hour, the Velvet Room ---------- */
+  // Persona 3 Reload: the moon, the clock, the Dark Hour, the Velvet Room
   const p3r = {
     home(t) {
       fill(["#000", "#05235e", "#0a4ab8"]);
@@ -247,9 +244,7 @@ function createBgfx(c, env) {
   function frame(t) {
     if (paused || reduced || holds > 0) { running = false; return; }
     requestAnimationFrame(frame);
-    // The wallpaper moves slowly, so it only needs to be drawn about 60 to 80 times a second. The refresh rate is measured, and
-    // the wallpaper is drawn on every nth frame where n is a whole number (1 at 60 Hz, 2 at 120 to 165 Hz, 3 at 240 Hz), so the
-    // spacing between draws is even instead of alternating long and short.
+    // Drawn about 60 to 80 times a second, on every nth frame with n a whole number (1 at 60 Hz, 2 at 120 to 165 Hz, 3 at 240 Hz), so the spacing stays even.
     const raw = t - lastRaf; lastRaf = t;
     if (raw > 0 && raw < 100) { frameMs = frameMs ? frameMs + (raw - frameMs) * .1 : raw; baseMs = baseMs ? Math.min(baseMs * 1.0004, frameMs) : frameMs; }
     adapt(t);
@@ -265,9 +260,7 @@ function createBgfx(c, env) {
     drawMs += (performance.now() - t0 - drawMs) * .1; draws++;
   }
 
-  // Adaptive quality. The page can't see how long the GPU takes, but it can see when frames start arriving late: if the
-  // wallpaper's frame interval stays well above the screen's normal interval for a couple of seconds, the canvas is rendered with
-  // fewer pixels (and eventually less often) until it keeps up. It never goes back up on its own, so it can't flip-flop.
+  // Adaptive quality: if the frame interval stays well above normal for a couple of seconds, render with fewer pixels, then less often. It never goes back up, so it can't flip-flop.
   const CAPS = env.maxPx ? [env.maxPx, 1.8e6, 1.0e6, 0.6e6] : [1.3e6, 1.0e6, 0.7e6, 0.5e6];
   let quality = env.maxPx ? 1 : 0, baseMs = 0, slow = 0, checkAt = 0, lastCss = null, drawMs = 0, draws = 0, drawsAt = 0, drawFps = 0;
   function adapt(t) {

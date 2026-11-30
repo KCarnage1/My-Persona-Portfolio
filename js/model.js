@@ -21,8 +21,7 @@ const Model = {
     { id: "tool", label: "Tools" },
   ],
 
-  /* ---------- projects ----------
-     To add one: copy a block below. `links` is a list of buttons ({ label, url, primary }).
+  /* Projects. To add one: copy a block below. `links` is a list of buttons ({ label, url, primary }).
      `img` (optional) = a screenshot path like "assets/projects/name.jpg"; without it the card draws its own cover.
      `cat` decides which filter it shows under: web, game, mod or tool. A project with cat "small" would go in a "Smaller builds" group instead. */
   projects: [
@@ -315,7 +314,7 @@ const Model = {
     { n: "IV", name: "Teamwork", line: "Clear communication, and helping others when I can." },
   ],
 
-  /* ---------- preferences (per browser) ---------- */
+  // preferences (per browser)
   pref(key, fallback) { try { const v = localStorage.getItem("pf:" + key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
   setPref(key, v) { try { localStorage.setItem("pf:" + key, JSON.stringify(v)); } catch {} },
 

@@ -7,8 +7,7 @@ const Controller = {
   pal: { items: [], sel: 0, from: null },
   narrow: matchMedia("(max-width: 899px)"),
 
-  // Startup is split in two so the first paint isn't waiting on work nobody can use yet: the menu, routing and intro come first,
-  // and everything else (music, search palette, forms, skills, GSAP) is set up right after the first frame.
+  // Menu, routing and intro start first; music, palette, forms, skills and GSAP follow after the first frame.
   init() {
     View.init();
     this.sound = Model.pref("sound", true); View.setSound(this.sound);
@@ -24,7 +23,7 @@ const Controller = {
     let seen = false; try { seen = sessionStorage.getItem("pf:booted") === "1"; sessionStorage.setItem("pf:booted", "1"); } catch {}
     if (/[?&]perf\b/.test(location.search)) View.togglePerf(true);
     View.boot(!seen, () => { this.transitioning = false; this.prebuild(); });
-    // second half of startup, one piece per task so no single one holds the page
+    // the rest of startup, one piece per task
     const later = [
       () => Music.init(),
       () => { this.bindContactForm(); this.bindProjects(); },
@@ -39,11 +38,11 @@ const Controller = {
     requestAnimationFrame(() => setTimeout(run, 0));
   },
 
-  /* ---------- navigation ---------- */
+  // navigation
   // The address can be "#projects" or "#projects/nebula" (a link straight to one project).
   fromHash() { const s = location.hash.slice(1).split("/")[0]; return Model.screens.includes(s) ? s : "home"; },
   hashProject() { const m = /^#projects\/([\w-]+)/.exec(location.hash); return m ? Model.projects.findIndex(p => p.id === m[1]) : -1; },
-  // keep the address bar pointing at the project being viewed, so copying it from the browser also works
+  // Keep the address on the project being viewed, so copying it from the browser works.
   syncHash() {
     if (Model.state.screen !== "projects") return;
     const idx = Model.state.modal >= 0 ? Model.state.modal : Model.state.project, id = Model.projects[idx] && Model.projects[idx].id;
@@ -72,8 +71,7 @@ const Controller = {
     });
   },
 
-  // Building a screen's markup is the heavy part of switching to it, so it happens once, ahead of time while the browser is
-  // idle (see prebuild), and the switch itself only has to flip the screen on.
+  // Builds a screen's markup once, ahead of time while the browser is idle (see prebuild), so switching only flips the screen on.
   build(screen) {
     if (screen === "about" && !Model.state.aboutBuilt) { View.renderAbout(Model.about, Model.traits); Model.state.aboutBuilt = true; }
     if (screen === "skills" && !Model.state.skillsBuilt) {
@@ -88,8 +86,7 @@ const Controller = {
       Model.state.projectsBuilt = true;
     }
   },
-  // Builds the other screens one at a time while the browser is idle, starting a little after the intro so it never competes with
-  // it. Each step is its own idle callback, so no single step holds the page for long.
+  // Builds the other screens one at a time while the browser is idle, starting after the intro so it never competes with it.
   prebuild() {
     const steps = ["about", "skills", "projects"];
     const next = () => {
@@ -123,7 +120,7 @@ const Controller = {
     View.setMenuSelection(next, Model.captions[View.els.menuItems[next].dataset.target]);
   },
 
-  /* ---------- projects ---------- */
+  // projects
   loadProjects() {
     this.build("projects");
     View.showProjectDetail(Model.projects[Model.state.project], Model.state.project, Model.categories, true);
@@ -138,9 +135,8 @@ const Controller = {
     Model.state.reposLoaded = true;
   },
 
-  /* ---------- game controller ---------- */
-  // A controller drives the same keyboard actions: d-pad or left stick to move, A to confirm, B to go back, LB and RB to switch
-  // sections, Select to search, Start for help. Polling only runs while a controller is connected.
+  // game controller
+  // Maps a controller to the keyboard actions (d-pad or stick, A, B, LB/RB, Select, Start); polling runs only while one is connected.
   bindGamepad() {
     if (!navigator.getGamepads) return;
     const MAP = { 12: "ArrowUp", 13: "ArrowDown", 14: "ArrowLeft", 15: "ArrowRight", 1: "Escape", 4: "q", 5: "e", 8: "/", 9: "?" };
@@ -174,7 +170,7 @@ const Controller = {
     if ([...navigator.getGamepads()].some(Boolean)) begin();
   },
 
-  /* ---------- sharing and offline ---------- */
+  // sharing and offline
   bindShare() {
     document.addEventListener("click", async e => {
       const b = e.target.closest("[data-copy]"); if (!b) return;
@@ -183,7 +179,7 @@ const Controller = {
       catch { prompt("Copy this link:", url); }
       this.play();
     });
-    // offline support: a service worker keeps a copy of the site; when a new release is ready the visitor is told
+    // A service worker keeps an offline copy; the visitor is told when a new release is ready.
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       const v = (document.querySelector('link[rel=stylesheet]').href.match(/[?&]v=([\w.-]+)/) || [])[1] || "dev";
       navigator.serviceWorker.register("sw.js?v=" + v).then(reg => {
@@ -292,8 +288,7 @@ const Controller = {
       // stacked layout: the detail sits above the list, so bring it into view
       if (!wide.matches) document.getElementById("sk-detail").scrollIntoView({ block: "nearest", behavior: View.reduced ? "auto" : "smooth" });
     });
-    // Hovering previews a skill like moving a cursor through a game menu. Only in the wide layout: stacked, the detail sits above
-    // the list, so a change in its height would shift the row out from under the pointer and flip the selection back and forth.
+    // Hover previews a skill only in the wide layout: stacked, the detail sits above the list, and its height change would move the row out from under the pointer.
     body.addEventListener("pointerover", e => {
       if (e.pointerType !== "mouse") return;
       const sk = e.target.closest(".sk-item, #sk-radar [data-si]");
@@ -310,14 +305,14 @@ const Controller = {
     });
   },
 
-  /* ---------- help ---------- */
+  // help
   openHelp() { if (!View.els.help.hidden) return; this.helpFocus = document.activeElement; View.openOverlay(View.els.help); },
   closeHelp(quiet) {
     if (View.els.help.hidden || !View.els.help.classList.contains("open")) return;
     View.closeOverlay(View.els.help); if (!quiet) this.helpFocus?.focus?.({ preventScroll: true });
   },
 
-  /* ---------- quick jump palette ---------- */
+  // quick jump palette
   paletteSource() {
     const go = s => () => this.go(s);
     return [
@@ -396,7 +391,7 @@ const Controller = {
     }));
   },
 
-  /* ---------- scroll: progress bar + back to top ---------- */
+  // scroll: progress bar and back to top
   bindScroll() {
     Object.values(View.els.screens).forEach(s => s.addEventListener("scroll", () => {
       if (s.classList.contains("active")) View.updateScroll(s);
@@ -404,7 +399,7 @@ const Controller = {
     View.els.toTop.addEventListener("click", () => { View.els.screens[Model.state.screen].scrollTop = 0; this.play(); document.getElementById("stage").focus({ preventScroll: true }); });
   },
 
-  /* ---------- sound + motion settings (remembered per browser) ---------- */
+  // sound and motion settings (remembered per browser)
   play() { if (this.audioUnlocked && this.sound) View.playSelect(); },
   toggleSound() {
     this.sound = !this.sound; Model.setPref("sound", this.sound); View.setSound(this.sound);
@@ -430,7 +425,7 @@ const Controller = {
     addEventListener("keydown", unlock, { once: true, capture: true });
   },
 
-  /* ---------- input ---------- */
+  // input
   bindMenu() {
     View.els.menuItems.forEach((item, i) => {
       item.addEventListener("mouseenter", () => this.select(i));
@@ -479,7 +474,7 @@ const Controller = {
     });
   },
 
-  /* ---------- contact form (formsubmit.co relay, mailto fallback) ---------- */
+  // contact form (formsubmit.co relay, mailto fallback)
   bindContactForm() {
     const form = document.getElementById("contact-form"), status = document.getElementById("form-status"), btn = form.querySelector(".form-send");
     const counter = document.getElementById("msg-count"), fields = ["name", "email", "message"];

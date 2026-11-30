@@ -24,21 +24,20 @@ const View = {
     this.els.tabs = [...document.querySelectorAll(".tab")];
     this.els.menuItems.forEach((m, i) => m.style.setProperty("--m", i));
     document.querySelectorAll("[data-ransom]").forEach(el => this.ransomize(el));
-    this.els.sfx.volume = 0.4;   // the click sound is fetched after startup (loadSfx), so it never competes with the first paint
-    this.gsap = null;   // GSAP is only used for the skill radar and the repo-card reveal, so it loads later (see loadGsap)
+    this.els.sfx.volume = 0.4;   // the click sound loads after startup (loadSfx)
+    this.gsap = null;   // loaded later by loadGsap; only the skill radar and repo cards use it
     this.startClock(); this.startParallax(); this.startCursor(); this.startTilt();
     document.documentElement.classList.add("ready");
   },
 
-  // Loads GSAP and ScrollTrigger (about 115 KB to parse and run) after the page is up, instead of before the first paint.
+  // Loads GSAP and ScrollTrigger after the first paint (about 115 KB to parse).
   loadGsap() {
     if (this.reduced || this.gsap) return;
     const add = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
     add("js/vendor/gsap.min.js?v=3.12.5").then(() => add("js/vendor/ScrollTrigger.min.js?v=3.12.5")).then(() => { this.gsap = window.gsap; this.gsap.registerPlugin(window.ScrollTrigger); }).catch(() => {});
   },
 
-  // Performance readout (press F, or open the page with ?perf): page frames per second, the slowest recent frame, and what the
-  // wallpaper is doing. Useful for telling whether a stutter is in the page or in the wallpaper.
+  // Frame-rate readout (F or ?perf): page fps and worst frame, plus the wallpaper's state.
   togglePerf(force) {
     let el = document.getElementById("perf");
     const on = force === undefined ? !el : force;
@@ -59,7 +58,7 @@ const View = {
     return true;
   },
 
-  // Screenshots ship as WebP (about 40% smaller than the JPG); if a browser can't show WebP the same file name with .jpg is used.
+  // Screenshots load as WebP and fall back to the .jpg of the same name.
   webp: src => String(src).replace(/\.jpg$/, ".webp"),
   fallback: "this.onerror=null;this.src=this.src.replace('.webp','.jpg')",
 
@@ -67,7 +66,7 @@ const View = {
   esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
   md: s => s.replace(/\*\*(.+?)\*\*/g, '<strong class="hl">$1</strong>'),
 
-  /* ---------- ransom-note lettering ---------- */
+  // ransom-note lettering
   ransomize(el, text = el.dataset.ransom) {
     const forced = this.forceBox[text] || [];
     el.textContent = "";
@@ -82,18 +81,17 @@ const View = {
     });
   },
 
-  /* ---------- screens ---------- */
+  // screens
   showScreen(name) {
     const S = this.els.screens;
-    // reset the old screen's scroll while it is still laid out; setting scrollTop on the new one would force a layout mid-switch
+    // Reset scroll on the old screen; on the new one it would force a layout mid-switch.
     Object.values(S).forEach(o => { if (o.classList.contains("active") && o.scrollTop) o.scrollTop = 0; o.classList.remove("active"); });
     const s = S[name]; s.classList.add("active");
     document.body.dataset.screen = name;
     s.querySelectorAll(".reveal").forEach((e, i) => e.style.setProperty("--i", Math.min(i, 10)));
     this.els.tabs.forEach(t => { const on = t.dataset.nav === name; t.classList.toggle("on", on); on ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current"); });
     document.title = (name === "home" ? "" : name[0].toUpperCase() + name.slice(1) + " · ") + "Portfolio · Cloud Engineering / IT";
-    // Everything below needs layout measurements, which would force a full layout in the middle of the switch. It runs a moment
-    // later, after the first frame of the new screen has been drawn.
+    // These need layout measurements, so they run after the new screen's first frame.
     clearTimeout(this.lateT);
     this.lateT = setTimeout(() => {
       if (document.body.dataset.screen !== name) return;
@@ -125,7 +123,7 @@ const View = {
     this.els.toTop.classList.toggle("show", s.classList.contains("sub") && s.scrollTop > 500);
   },
 
-  /* ---------- Persona 3-style calendar (real date, time of day, moon phase) ---------- */
+  // Persona 3-style calendar (real date, time of day, moon phase)
   renderCalendar(d = new Date()) {
     const h = d.getHours(), wd = d.getDay();
     document.getElementById("cal-md").textContent = `${d.getMonth() + 1}/${d.getDate()}`;
@@ -161,7 +159,7 @@ const View = {
       .then(() => new Promise(r => setTimeout(r, 150)))
       .then(() => {
         swap();
-        // let the new screen's style, layout and first paint finish while the curtain still covers it, then sweep away
+        // Finish the new screen's layout and paint under the curtain, then sweep away.
         return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       })
       .then(() => {
@@ -214,7 +212,7 @@ const View = {
     clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
   },
 
-  /* ---------- projects ---------- */
+  // projects
   splitTitle(t) { const e = this.esc(t), f = e.split(" ")[0]; return `<em>${f}</em>${e.slice(f.length)}`; },
   catLabel(cats, id) { return (cats.find(c => c.id === id) || {}).label || id; },
   paint(el, p) { el.style.setProperty("--pc", p.color); el.style.setProperty("--on", p.ink || "#000"); },
@@ -237,25 +235,25 @@ const View = {
     g.querySelector("figcaption").textContent = sh.alt;
     const swap = () => { img.onerror = () => { img.onerror = null; img.src = sh.src; }; img.src = this.webp(sh.src); img.alt = sh.alt; };
     if (this.reduced) { swap(); return; }
-    // slide the old shot out, swap while it is invisible, slide the new one in (no GSAP, so no style reads)
+    // Slide the old shot out, swap while it is hidden, slide the new one in.
     img.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-20px)" }], { duration: 150, easing: "ease-in", fill: "forwards" }).finished
       .then(() => { swap(); const a = img.animate([{ opacity: 0, transform: "translateX(30px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" }); img.getAnimations().forEach(x => x !== a && x.cancel()); return a.finished; })
       .catch(() => {});
   },
 
-  // ↗ marks links that leave the site in a new tab; it is the only arrow used on buttons
-  // Case study: why it exists, how it works, what the build taught, and how it is checked. Collapsed so the details stay short.
+  // Collapsed "Case study": problem, approach, what the build taught, how it is checked.
   study(p) {
     const st = p.study; if (!st) return "";
     const row = (k, v) => v ? `<dt>${k}</dt><dd>${this.esc(v)}</dd>` : "";
     return `<details class="study"><summary>Case study</summary><dl>${row("The problem", st.problem)}${row("The approach", st.approach)}${row("What I learned", st.learned)}${row("How it is checked", st.checks)}</dl></details>`;
   },
 
-  // the project's own links, plus a button that copies a link straight to this project
+  // The project's links plus a Copy link button.
   links(p) {
     const copy = p.id ? `<button type="button" class="btn-mini copy-link" data-copy="${this.esc(p.id)}">Copy link</button>` : "";
     return this.linkList(p) + copy;
   },
+  // ↗ marks links that open a new tab; it is the only arrow used on buttons.
   linkList(p) {
     return (p.links || []).map(l => `<a class="btn-mini${l.primary ? " primary" : ""}" href="${this.esc(l.url)}" target="_blank" rel="noopener">${this.esc(l.label)} <span class="ext" aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span></a>`).join("");
   },
@@ -289,9 +287,7 @@ const View = {
       `<h3 class="pj-group" data-group="small">Smaller builds</h3><ul>${small.map(([p, i]) => row(p, i)).join("")}</ul>`;
   },
 
-  // Entrance animation with the Web Animations API instead of GSAP. GSAP reads every element's computed style to find its start
-  // values, which forces a style recalculation per element right after the DOM changed (that was about 25 ms per screen
-  // switch). Here the keyframes are given up front, nothing is read, and transforms and opacity run off the main thread.
+  // WAAPI entrance: GSAP reads each element's computed style first, forcing a recalculation per element.
   tween(els, from, to, { duration = 0.35, stagger = 0, delay = 0 } = {}) {
     if (this.reduced) return;
     [...els].forEach((el, i) => el.animate([from, to], { duration: duration * 1000, delay: (delay + i * stagger) * 1000, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
@@ -382,7 +378,7 @@ const View = {
     this.revealCards(cards);
   },
 
-  /* ---------- project modal ---------- */
+  // project modal
   renderModal(p, idx, pos, total, cats, swap) {
     const b = this.els.modalBody;
     this.paint(this.els.modalPanel, p);
@@ -413,7 +409,7 @@ const View = {
     setTimeout(() => { if (!el.classList.contains("open")) el.hidden = true; }, this.reduced ? 0 : 450);
   },
 
-  /* ---------- quick jump palette ---------- */
+  // quick jump palette
   renderPalette(items, sel) {
     const L = this.els.paletteList;
     if (!items.length) { L.innerHTML = '<li class="none" role="option" aria-disabled="true">Nothing matches. Try a project name, "cv" or "sound".</li>'; this.els.paletteInput.removeAttribute("aria-activedescendant"); return; }
@@ -422,7 +418,7 @@ const View = {
     L.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: "nearest" });
   },
 
-  /* ---------- skills: hexagon chart + ranked list + detail ---------- */
+  // skills: hexagon chart, ranked list, detail
   nice: t => t.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()),
   pips: (r, label) => `<span class="pips" role="img" aria-label="Rank ${r} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= r ? "f" : ""}"></i>`).join("")}</span>`,
   skR: [0, 0, 0, 0, 0, 0],
@@ -498,7 +494,7 @@ const View = {
 
   rankOf: v => (v >= 80 ? 5 : v >= 70 ? 4 : v >= 60 ? 3 : v >= 50 ? 2 : 1),
 
-  /* ---------- about ---------- */
+  // about
   renderAbout(chapters, traits) {
     let first = true, html = "";
     chapters.forEach((ch, ci) => {
@@ -516,10 +512,9 @@ const View = {
       `<li class="trait sr"><span class="t-n" aria-hidden="true">${t.n}</span><h4>${this.esc(t.name)}</h4><p>${this.esc(t.line)}</p></li>`).join("");
   },
 
-  /* ---------- ambient: clock, parallax, cursor, card tilt ---------- */
+  // ambient: clock, parallax, cursor, card tilt
   startClock() {
-    // The first toLocaleTimeString call sets up the browser's internationalisation data, which can take tens of milliseconds right
-    // at startup. The first paint uses a plain 12-hour string instead, and the localized one takes over once the browser is idle.
+    // The first toLocaleTimeString call is slow (Intl setup), so the first paint uses a plain 12-hour string and the localized one follows at idle.
     let localized = false;
     const plain = d => { const h = d.getHours(); return String(h % 12 || 12).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM"); };
     const tick = () => { const d = new Date(); this.els.clock.textContent = localized ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : plain(d); this.renderCalendar(d); };
@@ -531,7 +526,7 @@ const View = {
     if (this.reduced) return;
     const st = document.getElementById("bg-stripes"), ht = document.getElementById("bg-halftone");
     let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, last = 0;
-    // easing is based on elapsed time, so it feels the same on 60, 120 and 240 Hz screens
+    // Eased by elapsed time, so it feels the same at any refresh rate.
     const loop = ts => {
       const dt = Math.min(ts - (last || ts), 50); last = ts;
       const k = 1 - Math.exp(-dt / 260);
@@ -543,8 +538,7 @@ const View = {
     addEventListener("mousemove", e => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5; if (!raf) raf = requestAnimationFrame(loop); }, { passive: true });
   },
 
-  // Sprite cursor that follows the pointer, with a trail of diamonds, a ring that opens on links, and a burst of slashes on click.
-  // Everything is driven by real elapsed time so it stays smooth and identical at any refresh rate.
+  // Sprite cursor with a diamond trail, a ring over links and a slash burst on click, all timed by elapsed time.
   startCursor() {
     if (!matchMedia("(pointer:fine)").matches || this.reduced) return;
     const cur = this.els.cursor;

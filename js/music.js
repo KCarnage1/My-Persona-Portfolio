@@ -1,5 +1,5 @@
-/* MUSIC: the background playlist and its player. Starts on arrival unless the visitor turned it off last time; remembers
-   the volume, the song and where they were in it. Songs come from Model.music. */
+/* MUSIC: the background playlist and its player. Starts on arrival unless turned off last time; remembers volume, song and position.
+   Songs come from Model.music. */
 const Music = {
   index: 0,
   open: false,
@@ -78,7 +78,7 @@ const Music = {
   say(msg) { this.status.textContent = msg; },
   fmt(s) { return isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00"; },
 
-  /* ---------- playlist ---------- */
+  // playlist
   renderList() {
     this.list.innerHTML = this.tracks.map((t, i) =>
       `<li><button type="button" class="mp-track" data-track="${i}"><span class="mp-n" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="mp-t">${View.esc(t.title)}</span></button></li>`).join("");
@@ -109,7 +109,7 @@ const Music = {
     return t && t.song ? this.tracks.findIndex(x => x.src === t.song) : -1;
   },
 
-  // Called when the look changes: switch to that look's song. If music was playing it carries on with the new song.
+  // Called when the look changes: switch to that look's song and keep playing if it was playing.
   forTheme() {
     if (!this.audio) return;
     const i = this.themeTrack();
@@ -136,10 +136,9 @@ const Music = {
 
   toggle() { this.playing ? this.stop() : this.start(); },
 
-  /* ---------- starting and stopping ---------- */
+  // starting and stopping
 
-  // Browsers only allow sound after the visitor has interacted. So: try to play with sound; if that is blocked, play muted
-  // straight away and unmute on the first click, tap or key press.
+  // Browsers only allow sound after interaction: try with sound, else play muted and unmute on the first click, tap or key.
   async autostart() {
     const a = this.audio;
     this.restorePosition();
@@ -189,8 +188,7 @@ const Music = {
       this.ctx = new AC();
       const src = this.ctx.createMediaElementSource(this.audio);
       this.an = this.ctx.createAnalyser();
-      // 1024 samples gives about 43 Hz per bin, enough to tell bass from treble. Smoothing is done in draw() (fast rise, slower
-      // fall, by elapsed time), and the decibel window is set so quiet and loud parts of a song both show.
+      // 1024 samples gives about 43 Hz per bin, enough to tell bass from treble; smoothing happens in draw().
       this.an.fftSize = 1024; this.an.smoothingTimeConstant = 0.35; this.an.minDecibels = -92; this.an.maxDecibels = -22;
       src.connect(this.an); this.an.connect(this.ctx.destination);
       this.data = new Uint8Array(this.an.frequencyBinCount);
@@ -207,8 +205,7 @@ const Music = {
   async start(quiet) {
     this.wanted = true; Model.setPref("musicOn", true);
     this.mutedAuto = false; this.audio.muted = false;
-    // The analyser (only used for the equalizer) is created when the player is opened, not here: creating an AudioContext can
-    // stall the page for a moment on some systems, and most visitors never open the player.
+    // The analyser is created when the player opens: an AudioContext can stall the page, and most visitors never open it.
     if (this.open) this.ensureAnalyser();
     try {
       if (this.ctx && this.ctx.state === "suspended") await this.ctx.resume();
@@ -234,7 +231,7 @@ const Music = {
     this.sync();
   },
 
-  // Volume ramp with requestAnimationFrame (no animation library needed, so none has to load before the music can start).
+  // Volume ramp by requestAnimationFrame, so no animation library has to load before the music can start.
   fade(to, seconds, done) {
     if (this.fadeTween) { cancelAnimationFrame(this.fadeTween.raf); this.fadeTween = null; }
     const a = this.audio;
@@ -248,7 +245,7 @@ const Music = {
     tw.raf = requestAnimationFrame(step);
   },
 
-  /* ---------- display ---------- */
+  // display
   sync() {
     const on = this.playing && !this.audio.paused;
     this.btn.classList.toggle("playing", on);
@@ -267,9 +264,7 @@ const Music = {
     if (a.currentTime > 0) try { sessionStorage.setItem("pf:musicAt", JSON.stringify({ i: this.index, t: a.currentTime })); } catch {}
   },
 
-  // Equalizer: 16 bars on a log frequency scale from 40 Hz to 15 kHz, so each bar is one slice of what you actually hear
-  // (a linear scale would put most bars on the treble, where music has little energy). Each bar is the loudest bin in its slice,
-  // tilted up a little towards the treble to cancel the natural bass-heavy slope, then smoothed with a fast attack and slow release.
+  // Equalizer: 16 bars on a log scale, 40 Hz to 15 kHz, each the loudest bin in its slice; treble tilted up, fast attack, slow release.
   bands() {
     const n = 16, sr = this.ctx ? this.ctx.sampleRate : 44100, bins = this.an.frequencyBinCount, hz = sr / 2 / bins;
     const lo = 40, hi = Math.min(15000, sr / 2 - 100), edges = [];

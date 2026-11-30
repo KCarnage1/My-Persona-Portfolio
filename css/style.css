@@ -1,10 +1,4 @@
-/* Design notes (why things look the way they do):
-   - Palette: Persona red + black + white, with Persona 3 cyan as the single cool accent. It comes from the theme the site is built on.
-   - Dark by default because the source games' menus are dark; there is no light theme on purpose.
-   - Anton for display (the condensed poster type of the games' menus), Archivo for body text (wide, sturdy, readable at small sizes).
-   - Skewed slabs and ransom-note letters are the identity motif; they mark the focal element of each screen.
-   - Hard offset shadows mark the one thing that is lifted on a surface (a card on hover, a paper panel), never everything. */
-/* Fonts are hosted here (SIL Open Font License, see assets/fonts) so the page doesn't wait on, or leak a request to, a third-party server. */
+
 @font-face{font-family:"Anton";font-style:normal;font-weight:400;font-display:block;src:url(../assets/fonts/anton-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:400;font-display:block;src:url(../assets/fonts/archivo-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:600;font-display:block;src:url(../assets/fonts/archivo-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}

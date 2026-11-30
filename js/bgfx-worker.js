@@ -1,16 +1,13 @@
-/* Web Worker host for the animated wallpaper: it owns an OffscreenCanvas, so drawing and compositing happen off the page's main
-   thread. The page sends it sizes, the pointer position, the current screen and look, and pause/hold requests. */
-importScripts("bgfx-core.js" + self.location.search);   // same ?v= tag as the worker itself, so a new release never mixes versions
+importScripts("bgfx-core.js" + self.location.search);
 let api = null;
 const raf = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : null;
 self.onmessage = e => {
   const d = e.data;
-  if (d.type === "probe") {   // can this browser run the wallpaper here? Checked before the canvas is handed over.
+  if (d.type === "probe") {
     let ok = !!raf && typeof OffscreenCanvas !== "undefined";
     if (ok) { try { ok = !!new OffscreenCanvas(2, 2).getContext("2d"); } catch { ok = false; } }
     self.postMessage({ type: ok ? "ready" : "unsupported" });
   } else if (d.type === "init") {
-    // The worker doesn't share the page's fonts, so it loads Anton itself for the contact banners; until then they use Impact or a bold sans-serif.
     if (self.fonts && typeof FontFace !== "undefined" && d.fontUrl) new FontFace("Anton", `url(${d.fontUrl})`).load().then(ff => self.fonts.add(ff)).catch(() => {});
     api = createBgfx(d.canvas, { reduced: d.reduced, p3: d.p3, maxPx: 3.2e6, raf, makeLayer: (w, h) => new OffscreenCanvas(w, h) });
     api.resize(d.w, d.h, d.dpr); api.set(d.scene, d.theme); api.start();

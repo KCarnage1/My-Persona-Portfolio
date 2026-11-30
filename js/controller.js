@@ -1,13 +1,11 @@
-/* CONTROLLER: input, navigation and routing. Talks to Model and View. */
 const Controller = {
-  transitioning: true,   // locked until the intro curtain lifts
+  transitioning: true,
   audioUnlocked: false,
   sound: true,
   lastFocus: null,
   pal: { items: [], sel: 0, from: null },
   narrow: matchMedia("(max-width: 899px)"),
 
-  // Menu, routing and intro start first; music, palette, forms, skills and GSAP follow after the first frame.
   init() {
     View.init();
     this.sound = Model.pref("sound", true); View.setSound(this.sound);
@@ -15,15 +13,14 @@ const Controller = {
     View.setTheme(Model.state.theme);
     Model.state.motion = Model.pref("motion", true); View.setMotion(Model.state.motion);
     this.bindMenu(); this.bindKeyboard(); this.bindAudio();
-    addEventListener("popstate", () => { this.go(this.fromHash(), false, () => this.openFromHash()); });   // back/forward buttons
+    addEventListener("popstate", () => { this.go(this.fromHash(), false, () => this.openFromHash()); });
     const s = this.fromHash();
-    s === "home" ? View.showScreen("home") : this.enter(s);                // deep links like /#about or /#projects/nebula
+    s === "home" ? View.showScreen("home") : this.enter(s);
     if (s === "projects") this.openFromHash();
     this.select(0, true);
     let seen = false; try { seen = sessionStorage.getItem("pf:booted") === "1"; sessionStorage.setItem("pf:booted", "1"); } catch {}
     if (/[?&]perf\b/.test(location.search)) View.togglePerf(true);
     View.boot(!seen, () => { this.transitioning = false; this.prebuild(); });
-    // the rest of startup, one piece per task
     const later = [
       () => Music.init(),
       () => { this.bindContactForm(); this.bindProjects(); },
@@ -38,11 +35,8 @@ const Controller = {
     requestAnimationFrame(() => setTimeout(run, 0));
   },
 
-  // navigation
-  // The address can be "#projects" or "#projects/nebula" (a link straight to one project).
   fromHash() { const s = location.hash.slice(1).split("/")[0]; return Model.screens.includes(s) ? s : "home"; },
   hashProject() { const m = /^#projects\/([\w-]+)/.exec(location.hash); return m ? Model.projects.findIndex(p => p.id === m[1]) : -1; },
-  // Keep the address on the project being viewed, so copying it from the browser works.
   syncHash() {
     if (Model.state.screen !== "projects") return;
     const idx = Model.state.modal >= 0 ? Model.state.modal : Model.state.project, id = Model.projects[idx] && Model.projects[idx].id;
@@ -61,17 +55,16 @@ const Controller = {
     this.transitioning = true; this.play();
     if (push) history.pushState({}, "", screen === "home" ? location.pathname + location.search : "#" + screen);
     const from = Model.sections.indexOf(Model.state.screen), to = Model.sections.indexOf(screen);
-    const dir = from >= 0 && to < from ? -1 : 1;   // going "left" through the tabs sweeps the other way
+    const dir = from >= 0 && to < from ? -1 : 1;
     const label = screen === "home" ? "MENU" : screen.toUpperCase();
     const kicker = screen === "home" ? "Back to" : String(to + 1).padStart(2, "0") + " / 04";
     View.wipe(label, kicker, dir, () => this.enter(screen), () => {
       this.transitioning = false;
-      if (this.fromHash() !== Model.state.screen) this.go(this.fromHash(), false);   // catch a back-press mid-wipe
+      if (this.fromHash() !== Model.state.screen) this.go(this.fromHash(), false);
       else after && after();
     });
   },
 
-  // Builds a screen's markup once, ahead of time while the browser is idle (see prebuild), so switching only flips the screen on.
   build(screen) {
     if (screen === "about" && !Model.state.aboutBuilt) { View.renderAbout(Model.about, Model.traits); Model.state.aboutBuilt = true; }
     if (screen === "skills" && !Model.state.skillsBuilt) {
@@ -86,7 +79,6 @@ const Controller = {
       Model.state.projectsBuilt = true;
     }
   },
-  // Builds the other screens one at a time while the browser is idle, starting after the intro so it never competes with it.
   prebuild() {
     const steps = ["about", "skills", "projects"];
     const next = () => {
@@ -108,7 +100,7 @@ const Controller = {
     else document.getElementById("stage").focus({ preventScroll: true });
   },
 
-  step(d) {   // Q / E through the sections
+  step(d) {
     const S = Model.sections, i = S.indexOf(Model.state.screen);
     this.go(S[(i + d + S.length) % S.length]);
   },
@@ -120,7 +112,6 @@ const Controller = {
     View.setMenuSelection(next, Model.captions[View.els.menuItems[next].dataset.target]);
   },
 
-  // projects
   loadProjects() {
     this.build("projects");
     View.showProjectDetail(Model.projects[Model.state.project], Model.state.project, Model.categories, true);
@@ -130,13 +121,11 @@ const Controller = {
   async loadRepos() {
     View.repoLoading();
     const { repos, live } = await Model.fetchRepos();
-    if (!live) { View.repoError(); return; }      // retried on the next visit or with the button
+    if (!live) { View.repoError(); return; }
     View.renderRepos(repos, Model);
     Model.state.reposLoaded = true;
   },
 
-  // game controller
-  // Maps a controller to the keyboard actions (d-pad or stick, A, B, LB/RB, Select, Start); polling runs only while one is connected.
   bindGamepad() {
     if (!navigator.getGamepads) return;
     const MAP = { 12: "ArrowUp", 13: "ArrowDown", 14: "ArrowLeft", 15: "ArrowRight", 1: "Escape", 4: "q", 5: "e", 8: "/", 9: "?" };
@@ -158,7 +147,6 @@ const Controller = {
       for (const i of [0, 1, 4, 5, 8, 9, 12, 13, 14, 15]) {
         const was = state[i];
         if (down.has(i)) {
-          // fire on press, then repeat directions while held (after 350 ms, then every 120 ms)
           if (!was) { state[i] = { next: ts + 350 }; i === 0 ? confirm() : send(MAP[i]); }
           else if (i >= 12 && ts >= was.next) { was.next = ts + 120; send(MAP[i]); }
         } else state[i] = null;
@@ -170,7 +158,6 @@ const Controller = {
     if ([...navigator.getGamepads()].some(Boolean)) begin();
   },
 
-  // sharing and offline
   bindShare() {
     document.addEventListener("click", async e => {
       const b = e.target.closest("[data-copy]"); if (!b) return;
@@ -179,7 +166,6 @@ const Controller = {
       catch { prompt("Copy this link:", url); }
       this.play();
     });
-    // A service worker keeps an offline copy; the visitor is told when a new release is ready.
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       const v = (document.querySelector('link[rel=stylesheet]').href.match(/[?&]v=([\w.-]+)/) || [])[1] || "dev";
       navigator.serviceWorker.register("sw.js?v=" + v).then(reg => {
@@ -199,7 +185,6 @@ const Controller = {
       const shown = View.applyFilter(Model.state.filter, true);
       if (shown.length && !shown.includes(Model.state.project)) this.selectProject(shown[0], false);
     });
-    // screenshot thumbnails, in the side panel and in the full-screen details
     [document.getElementById("pj-detail"), View.els.modalBody].forEach((el, i) => el.addEventListener("click", e => {
       const t = e.target.closest("[data-shot]"); if (!t) return;
       this.play(); View.showShot(t, Model.projects[i === 0 ? Model.state.project : Model.state.modal]);
@@ -208,7 +193,6 @@ const Controller = {
     list.addEventListener("click", e => {
       const b = e.target.closest(".pj-item"); if (!b) return;
       const idx = +b.dataset.idx;
-      // phones have no room for the side panel, so the same details open full-screen
       if (this.narrow.matches) this.openModal(idx, b); else this.selectProject(idx);
     });
     list.addEventListener("pointerover", e => {
@@ -250,7 +234,6 @@ const Controller = {
     if (!quiet) { this.play(); this.lastFocus?.focus?.({ preventScroll: true }); }
   },
 
-  // From a skill's "Used in" link or the palette: go to Projects, make sure the card is visible, open its details.
   showProject(idx) {
     const p = Model.projects[idx];
     this.go("projects", true, () => {
@@ -285,10 +268,8 @@ const Controller = {
       const sk = e.target.closest("[data-si]");
       if (!sk) return;
       this.selectSkill(+sk.dataset.si);
-      // stacked layout: the detail sits above the list, so bring it into view
       if (!wide.matches) document.getElementById("sk-detail").scrollIntoView({ block: "nearest", behavior: View.reduced ? "auto" : "smooth" });
     });
-    // Hover previews a skill only in the wide layout: stacked, the detail sits above the list, and its height change would move the row out from under the pointer.
     body.addEventListener("pointerover", e => {
       if (e.pointerType !== "mouse") return;
       const sk = e.target.closest(".sk-item, #sk-radar [data-si]");
@@ -305,14 +286,12 @@ const Controller = {
     });
   },
 
-  // help
   openHelp() { if (!View.els.help.hidden) return; this.helpFocus = document.activeElement; View.openOverlay(View.els.help); },
   closeHelp(quiet) {
     if (View.els.help.hidden || !View.els.help.classList.contains("open")) return;
     View.closeOverlay(View.els.help); if (!quiet) this.helpFocus?.focus?.({ preventScroll: true });
   },
 
-  // quick jump palette
   paletteSource() {
     const go = s => () => this.go(s);
     return [
@@ -380,7 +359,6 @@ const Controller = {
     View.els.soundBtn.addEventListener("click", () => this.toggleSound());
     View.els.motionBtn.addEventListener("click", () => this.toggleMotion());
     document.getElementById("theme-btn").addEventListener("click", () => this.cycleTheme());
-    // keep Tab inside an open dialog
     [View.els.modal, View.els.help, View.els.palette].forEach(o => o.addEventListener("keydown", e => {
       if (e.key !== "Tab") return;
       const f = [...o.querySelectorAll("a[href],button,input")].filter(x => x.offsetParent);
@@ -391,7 +369,6 @@ const Controller = {
     }));
   },
 
-  // scroll: progress bar and back to top
   bindScroll() {
     Object.values(View.els.screens).forEach(s => s.addEventListener("scroll", () => {
       if (s.classList.contains("active")) View.updateScroll(s);
@@ -399,7 +376,6 @@ const Controller = {
     View.els.toTop.addEventListener("click", () => { View.els.screens[Model.state.screen].scrollTop = 0; this.play(); document.getElementById("stage").focus({ preventScroll: true }); });
   },
 
-  // sound and motion settings (remembered per browser)
   play() { if (this.audioUnlocked && this.sound) View.playSelect(); },
   toggleSound() {
     this.sound = !this.sound; Model.setPref("sound", this.sound); View.setSound(this.sound);
@@ -419,13 +395,12 @@ const Controller = {
     View.toast(Model.state.motion ? "Background animation on" : "Background animation paused"); this.play();
   },
 
-  bindAudio() {   // browsers block sound until the first gesture
+  bindAudio() {
     const unlock = () => { this.audioUnlocked = true; };
     addEventListener("pointerdown", unlock, { once: true, capture: true });
     addEventListener("keydown", unlock, { once: true, capture: true });
   },
 
-  // input
   bindMenu() {
     View.els.menuItems.forEach((item, i) => {
       item.addEventListener("mouseenter", () => this.select(i));
@@ -474,13 +449,11 @@ const Controller = {
     });
   },
 
-  // contact form (formsubmit.co relay, mailto fallback)
   bindContactForm() {
     const form = document.getElementById("contact-form"), status = document.getElementById("form-status"), btn = form.querySelector(".form-send");
     const counter = document.getElementById("msg-count"), fields = ["name", "email", "message"];
     const count = () => (counter.textContent = `${form.message.value.length} / 3000`);
     const setErr = (f, msg) => { const fl = form[f].closest(".field"); fl.querySelector(".err").textContent = msg; form[f].setAttribute("aria-invalid", !!msg); if (msg) { fl.classList.remove("bad"); void fl.offsetWidth; fl.classList.add("bad"); } else fl.classList.remove("bad"); };
-    // restore an unsent draft
     const draft = Model.pref("draft", null);
     if (draft) fields.forEach(f => { if (draft[f]) form[f].value = draft[f]; });
     count();

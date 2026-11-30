@@ -1,4 +1,3 @@
-/* npm test: smoke test, then the accessibility scan. Exits non-zero on any problem. */
 const { start } = require("./server");
 const smoke = require("./smoke"), axe = require("./axe");
 (async () => {

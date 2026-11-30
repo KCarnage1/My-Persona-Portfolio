@@ -1,5 +1,3 @@
-/* Accessibility scan with axe-core: every screen and dialog, in every look, on desktop and mobile, in sRGB and Display P3.
-   Fails on any violation. Set AXE_SRC to point at axe.min.js if axe-core is installed somewhere unusual. */
 const fs = require("fs");
 const { chromium, THEMES, newPage } = require("./lib");
 const { start } = require("./server");

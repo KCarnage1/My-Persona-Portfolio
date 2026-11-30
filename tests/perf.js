@@ -1,5 +1,3 @@
-/* Performance report: frame times and main-thread busy time per screen and look, with the CPU slowed 4x as a stand-in for a weaker
-   machine. It reports numbers rather than failing on speed, because speed depends on the machine running it. */
 const { chromium, THEMES, newPage } = require("./lib");
 const { start } = require("./server");
 

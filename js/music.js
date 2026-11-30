@@ -1,5 +1,3 @@
-/* MUSIC: the background playlist and its player. Starts on arrival unless turned off last time; remembers volume, song and position.
-   Songs come from Model.music. */
 const Music = {
   index: 0,
   open: false,
@@ -28,7 +26,7 @@ const Music = {
     this.wanted = Model.pref("musicOn", true);
     const saved = Model.pref("musicTrack", 0);
     this.index = Number.isInteger(saved) && saved >= 0 && saved < this.tracks.length ? saved : 0;
-    const mine = this.themeTrack();   // each look has its own song; the saved song only matters until the look changes
+    const mine = this.themeTrack();
     if (mine >= 0) this.index = mine;
 
     this.renderList();
@@ -60,7 +58,6 @@ const Music = {
     a.addEventListener("waiting", () => this.say("Loading…"));
     a.addEventListener("playing", () => { this.say(""); this.sync(); });
     a.addEventListener("pause", () => this.sync());
-    // with repeat-one on, the element loops by itself and never fires "ended"
     a.addEventListener("ended", () => { if (this.playing) this.go(1); else { this.say("Finished. Press play to hear it again."); this.sync(); } });
     a.addEventListener("error", () => { this.playing = false; this.sync(); this.say("That song didn't load. Press play to try again."); });
 
@@ -78,13 +75,11 @@ const Music = {
   say(msg) { this.status.textContent = msg; },
   fmt(s) { return isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00"; },
 
-  // playlist
   renderList() {
     this.list.innerHTML = this.tracks.map((t, i) =>
       `<li><button type="button" class="mp-track" data-track="${i}"><span class="mp-n" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="mp-t">${View.esc(t.title)}</span></button></li>`).join("");
   },
 
-  // point the element at song i and update the labels; it doesn't start playing
   load(i) {
     this.index = i;
     const t = this.tracks[i];
@@ -103,13 +98,11 @@ const Music = {
     this.start(true);
   },
 
-  // the song that belongs to the current look (-1 if none)
   themeTrack() {
     const t = Model.themes.find(x => x.id === (Model.state.theme || "p5"));
     return t && t.song ? this.tracks.findIndex(x => x.src === t.song) : -1;
   },
 
-  // Called when the look changes: switch to that look's song and keep playing if it was playing.
   forTheme() {
     if (!this.audio) return;
     const i = this.themeTrack();
@@ -136,9 +129,6 @@ const Music = {
 
   toggle() { this.playing ? this.stop() : this.start(); },
 
-  // starting and stopping
-
-  // Browsers only allow sound after interaction: try with sound, else play muted and unmute on the first click, tap or key.
   async autostart() {
     const a = this.audio;
     this.restorePosition();
@@ -166,7 +156,7 @@ const Music = {
 
   armUnlock() {
     const unlock = () => {
-      if (navigator.userActivation && !navigator.userActivation.isActive) return;   // the end of a scroll isn't a real interaction
+      if (navigator.userActivation && !navigator.userActivation.isActive) return;
       ["pointerdown", "keydown", "touchend"].forEach(t => removeEventListener(t, unlock, true));
       document.body.classList.remove("music-pending");
       if (this.mutedAuto) {
@@ -180,7 +170,6 @@ const Music = {
     ["pointerdown", "keydown", "touchend"].forEach(t => addEventListener(t, unlock, true));
   },
 
-  // The analyser reads the real signal for the equalizer. If Web Audio isn't available the song still plays, just without bars.
   ensureAnalyser() {
     if (this.an || this.anFailed) return;
     try {
@@ -188,7 +177,6 @@ const Music = {
       this.ctx = new AC();
       const src = this.ctx.createMediaElementSource(this.audio);
       this.an = this.ctx.createAnalyser();
-      // 1024 samples gives about 43 Hz per bin, enough to tell bass from treble; smoothing happens in draw().
       this.an.fftSize = 1024; this.an.smoothingTimeConstant = 0.35; this.an.minDecibels = -92; this.an.maxDecibels = -22;
       src.connect(this.an); this.an.connect(this.ctx.destination);
       this.data = new Uint8Array(this.an.frequencyBinCount);
@@ -205,7 +193,6 @@ const Music = {
   async start(quiet) {
     this.wanted = true; Model.setPref("musicOn", true);
     this.mutedAuto = false; this.audio.muted = false;
-    // The analyser is created when the player opens: an AudioContext can stall the page, and most visitors never open it.
     if (this.open) this.ensureAnalyser();
     try {
       if (this.ctx && this.ctx.state === "suspended") await this.ctx.resume();
@@ -231,7 +218,6 @@ const Music = {
     this.sync();
   },
 
-  // Volume ramp by requestAnimationFrame, so no animation library has to load before the music can start.
   fade(to, seconds, done) {
     if (this.fadeTween) { cancelAnimationFrame(this.fadeTween.raf); this.fadeTween = null; }
     const a = this.audio;
@@ -245,7 +231,6 @@ const Music = {
     tw.raf = requestAnimationFrame(step);
   },
 
-  // display
   sync() {
     const on = this.playing && !this.audio.paused;
     this.btn.classList.toggle("playing", on);
@@ -264,18 +249,17 @@ const Music = {
     if (a.currentTime > 0) try { sessionStorage.setItem("pf:musicAt", JSON.stringify({ i: this.index, t: a.currentTime })); } catch {}
   },
 
-  // Equalizer: 16 bars on a log scale, 40 Hz to 15 kHz, each the loudest bin in its slice; treble tilted up, fast attack, slow release.
   bands() {
     const n = 16, sr = this.ctx ? this.ctx.sampleRate : 44100, bins = this.an.frequencyBinCount, hz = sr / 2 / bins;
     const lo = 40, hi = Math.min(15000, sr / 2 - 100), edges = [];
     for (let i = 0; i <= n; i++) edges.push(lo * Math.pow(hi / lo, i / n));
-    this.edges = edges.map(f => f / hz);   // in bins
+    this.edges = edges.map(f => f / hz);
     return n;
   },
 
   draw() {
     cancelAnimationFrame(this.raf);
-    if (!this.open) return;   // the equalizer is only visible while the player is open
+    if (!this.open) return;
     const c = this.viz, ctx = c.getContext("2d"), w = c.width, h = c.height;
     const live = this.playing && this.an && !this.reduced && !document.hidden && !this.mutedAuto;
     const cs = getComputedStyle(document.documentElement), lo = cs.getPropertyValue("--red").trim() || "#e60012", hi = document.documentElement.dataset.theme === "p5r" ? "#ffc61a" : "#ffffff";
@@ -302,7 +286,7 @@ const Music = {
         ctx.fillRect(i * (bw + gap), h - bh, bw, bh);
         if (live && pk[i] > lv[i] + .04) { ctx.fillStyle = hi; ctx.fillRect(i * (bw + gap), h - pk[i] * h - 3, bw, 2); }
       }
-      if (this.open && (live || lv.some(v => v > 0.035))) this.raf = requestAnimationFrame(frame);   // keep going while the bars settle
+      if (this.open && (live || lv.some(v => v > 0.035))) this.raf = requestAnimationFrame(frame);
     };
     this.raf = requestAnimationFrame(frame);
   },

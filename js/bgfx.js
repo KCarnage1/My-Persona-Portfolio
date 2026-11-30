@@ -1,13 +1,10 @@
-/* BGFX: page side of the animated wallpaper. It creates the canvas and then runs the drawing code (bgfx-core.js) in a Web Worker
-   on an OffscreenCanvas, so it can't stall the page. If the browser can't do that (older browsers, or the page opened straight
-   from disk, where workers are blocked), the same code runs on the main thread instead. Scripts load in order: bgfx-core.js first. */
 (() => {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches, p3 = matchMedia("(color-gamut: p3)").matches;
   const bg = document.getElementById("bg");
   const mk = () => { const c = document.createElement("canvas"); c.id = "bgfx"; c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block"; return c; };
   let canvas = mk(); bg.insertBefore(canvas, bg.firstChild); document.body.classList.add("fx");
   const info = () => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1, scene: document.body.dataset.screen || "home", theme: document.documentElement.dataset.theme || "p5" });
-  let send = () => {}, local = null, mode = "starting", last = null;   // one of these is the active backend
+  let send = () => {}, local = null, mode = "starting", last = null;
 
   function onMain() {
     mode = "main"; local = createBgfx(canvas, { reduced, p3, maxPx: 1.3e6, raf: f => requestAnimationFrame(f), makeLayer: (w, h) => { const l = document.createElement("canvas"); l.width = w; l.height = h; return l; } });
@@ -21,7 +18,7 @@
   function onWorker() {
     let w, done = false;
     const fail = () => { if (done) return; done = true; try { w && w.terminate(); } catch {} onMain(); };
-    try { w = new Worker("js/bgfx-worker.js?v=20261130a"); } catch { fail(); return; }
+    try { w = new Worker("js/bgfx-worker.js?v=20261130b"); } catch { fail(); return; }
     const timer = setTimeout(fail, 1500);
     w.onerror = () => { clearTimeout(timer); fail(); };
     w.onmessage = e => {
@@ -44,7 +41,7 @@
   addEventListener("mousemove", e => {
     if (mp) { mp = [e.clientX, e.clientY]; return; }
     mp = [e.clientX, e.clientY];
-    requestAnimationFrame(() => { send({ type: "mouse", x: mp[0] / innerWidth - .5, y: mp[1] / innerHeight - .5 }); mp = null; });   // at most one message per frame
+    requestAnimationFrame(() => { send({ type: "mouse", x: mp[0] / innerWidth - .5, y: mp[1] / innerHeight - .5 }); mp = null; });
   }, { passive: true });
   const push = () => { const i = info(); send({ type: "set", scene: i.scene, theme: i.theme }); };
   new MutationObserver(push).observe(document.body, { attributes: true, attributeFilter: ["data-screen"] });

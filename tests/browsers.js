@@ -1,6 +1,3 @@
-/* Cross-browser check: the same short journey in Firefox and WebKit (Safari's engine), if Playwright has them installed:
-   open the site, visit every screen, switch looks, and make sure nothing logs an error. Reports which wallpaper backend each used.
-   Install them with: npx playwright install firefox webkit */
 const pw = require("playwright");
 const { start } = require("./server");
 

@@ -1,7 +1,6 @@
-/* MODEL: data and state only. Never touches the DOM. */
 const Model = {
   githubUser: "KCarnage1",
-  contactEmail: "rajesholbis@gmail.com",   // contact form target (formsubmit.co relay)
+  contactEmail: "rajesholbis@gmail.com",
 
   state: { project: 0, skillGroup: 0, skill: 0, screen: "home", menuIndex: 0, reposLoaded: false, skillsBuilt: false, aboutBuilt: false, projectsBuilt: false, filter: "all", modal: -1, motion: true, theme: "p5" },
   screens: ["home", "projects", "skills", "about", "contact"],
@@ -21,9 +20,6 @@ const Model = {
     { id: "tool", label: "Tools" },
   ],
 
-  /* Projects. To add one: copy a block below. `links` is a list of buttons ({ label, url, primary }).
-     `img` (optional) = a screenshot path like "assets/projects/name.jpg"; without it the card draws its own cover.
-     `cat` decides which filter it shows under: web, game, mod or tool. A project with cat "small" would go in a "Smaller builds" group instead. */
   projects: [
     {
       id: "jiran-connect", repo: "jiran-connect", cat: "web", year: "2026", color: "#18c29c", cover: "JIRAN",
@@ -243,11 +239,9 @@ const Model = {
     },
   ],
 
-  hiddenRepos: ["KCarnage1"],   // repos never shown in the live feed (profile README etc.)
+  hiddenRepos: ["KCarnage1"],
   langColors: { JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5", Java: "#b07219", "C++": "#f34b7d", "C#": "#178600", C: "#555", HTML: "#e34c26", CSS: "#663399", Shell: "#89e051", Lua: "#000080", Luau: "#00a2ff", Dockerfile: "#384d54", "Jupyter Notebook": "#DA5B0B", PHP: "#4F5D95" },
 
-  // Self-rated levels out of 100. `short` is the label on the hexagon chart; `uses` lists project ids where the skill was used.
-  // Rank on screen is derived from the level: under 50 = 1, 50s = 2, 60s = 3, 70s = 4, 80+ = 5.
   skills: [
     { group: "Languages", blurb: "What I write code in.", items: [
       { name: "Python", short: "Python", v: 75, uses: ["backup-tool", "monitoring"] },
@@ -273,7 +267,6 @@ const Model = {
   ],
   rank: v => (v >= 80 ? 5 : v >= 70 ? 4 : v >= 60 ? 3 : v >= 50 ? 2 : 1),
 
-  // About, in chapters. **double asterisks** become highlights; the first paragraph is the lead.
   about: [
     { h: "Who I am", items: [
       "I'm an undergraduate majoring in **Information Technology,** mostly interested in **software development and cloud engineering.** I like knowing what actually happens behind an app, from the code you see on screen to the servers keeping it online.",
@@ -294,7 +287,6 @@ const Model = {
     ] },
   ],
 
-  // The playlist. Add a song by dropping the file in assets/music/ and adding a line here.
   themes: [
     { id: "p5", name: "Persona 5", short: "P5", color: "#e60012", boot: ["TAKE YOUR TIME", "Welcome"], song: "assets/music/beneath-the-mask.mp3" },
     { id: "p5r", name: "Persona 5 Royal", short: "P5R", color: "#e60012", boot: ["CURTAIN UP", "Showtime"], song: "assets/music/last-surprise.mp3" },
@@ -306,7 +298,6 @@ const Model = {
     { title: "Color Your Night", artist: "Persona soundtrack", src: "assets/music/color-your-night.mp3" },
   ],
 
-  // Four traits, each taken from what the About text already says; no scores.
   traits: [
     { n: "I", name: "Problem-solving", line: "When something breaks, I'd rather find the real cause than patch over it, even if that takes longer." },
     { n: "II", name: "Consistency", line: "Most of what I know came from small projects: get stuck, look it up, get it working." },
@@ -314,11 +305,9 @@ const Model = {
     { n: "IV", name: "Teamwork", line: "Clear communication, and helping others when I can." },
   ],
 
-  // preferences (per browser)
   pref(key, fallback) { try { const v = localStorage.getItem("pf:" + key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
   setPref(key, v) { try { localStorage.setItem("pf:" + key, JSON.stringify(v)); } catch {} },
 
-  // Live GitHub feed, cached for 10 minutes so revisits are instant and rate limits stay happy
   async fetchRepos() {
     const skip = new Set([...this.hiddenRepos, ...this.projects.map(p => p.repo).filter(Boolean)].map(s => s.toLowerCase()));
     const keep = list => list.filter(r => !skip.has(r.name.toLowerCase()));

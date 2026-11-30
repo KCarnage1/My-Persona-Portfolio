@@ -1,14 +1,5 @@
-/* BGFX core: animated Persona-style wallpapers drawn on a canvas (no video files). One scene per screen, in three themes:
-   p5  Persona 5: red and black slashes, a turning star, rays and banners
-   p5r Persona 5 Royal: the same cut-up look in warm black with gold glints and a gold star
-   p3r Persona 3 Reload: deep blue, the moon, a clock ring, glass slabs and the Dark Hour / Velvet Room scenes
-
-   This file runs in two places: inside a Web Worker on an OffscreenCanvas (so drawing and compositing never touch the page's
-   main thread), or on the main thread as a fallback. It touches no DOM; everything it needs arrives through the returned api.
-   env = { reduced, raf, makeLayer(w, h) } */
 function createBgfx(c, env) {
   const reduced = env.reduced, requestAnimationFrame = env.raf, R = Math.random, TAU = Math.PI * 2;
-  // On wide-gamut (Display P3) screens the canvas is created in P3 and the main accents use P3 colours, so they get the screen's full range.
   let ctx = null;
   if (env.p3) { try { ctx = c.getContext("2d", { alpha: false, colorSpace: "display-p3" }); } catch { ctx = null; } }
   if (!ctx) ctx = c.getContext("2d", { alpha: false });
@@ -23,12 +14,9 @@ function createBgfx(c, env) {
   const cards = Array.from({ length: 14 }, (_, i) => ({ p: R() * TAU, r: .25 + R() * .75, dir: i % 2 ? 1 : -1, w: .6 + R() * .6 }));
   const glints = Array.from({ length: 16 }, () => ({ x: R(), y: R(), s: 8 + R() * 16, p: R() * 9, v: .0004 + R() * .0006 }));
 
-  let paused = false, holds = 0, lastT = 0, running = false, f = 1, prevT = 0, lastRaf = 0, frameMs = 0, skipN = 0, tick = 0, phase = 0;   // f = frames elapsed at 60 Hz, so motion speed never depends on the refresh rate
+  let paused = false, holds = 0, lastT = 0, running = false, f = 1, prevT = 0, lastRaf = 0, frameMs = 0, skipN = 0, tick = 0, phase = 0;
   const redrawStill = () => { if (reduced || paused) requestAnimationFrame(still); };
 
-  // drawing helpers
-  // Static gradients are painted once into an offscreen canvas and blitted, which is cheaper than rebuilding them every frame and avoids stutter-causing garbage.
-  // Dark gradients band visibly on OLED, so each static layer gets a little noise (plus or minus one or two levels), once.
   const dither = g => {
     try {
       const img = g.getImageData(0, 0, W, H), d = img.data;
@@ -63,13 +51,11 @@ function createBgfx(c, env) {
     for (let i = 0; i < ticks; i++) { ctx.save(); ctx.rotate(i * TAU / ticks); ctx.lineWidth = i % 3 ? 3 : 9; ctx.beginPath(); ctx.moveTo(r * .9, 0); ctx.lineTo(r * (i % 3 ? .96 : 1.04), 0); ctx.stroke(); ctx.restore(); }
     ctx.restore();
   }
-  // five-pointed star, the Phantom Thieves' mark
   function star(cx, cy, r, rot) {
     ctx.beginPath();
     for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * .382 : r; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
     ctx.closePath();
   }
-  // four-point glint
   function glint(x, y, s) {
     ctx.beginPath(); ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s * .5, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s * .5, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.closePath();
   }
@@ -78,7 +64,6 @@ function createBgfx(c, env) {
     glints.forEach(g => { const k = (Math.sin(t * g.v + g.p) + 1) / 2; ctx.globalAlpha = .15 + k * .75; glint(g.x * W - sx * 50, g.y * H - sy * 35, g.s * (.5 + k)); ctx.fill(); });
     ctx.globalAlpha = 1;
   }
-  // a tilted strip of repeating text that scrolls sideways
   function band(y, tilt, bg, fg, text, scroll) {
     const h = m * .075;
     ctx.save(); ctx.translate(W / 2, y); ctx.rotate(tilt);
@@ -88,7 +73,6 @@ function createBgfx(c, env) {
     for (let x = -W - off; x < W; x += unit) ctx.fillText(text, x, 2);
     ctx.restore();
   }
-  // slanted slabs that slide slowly
   function slashes(cols, n, t, spread, lean) {
     for (let i = 0; i < n; i++) {
       const off = Math.sin(t / 9000 + i * 1.9) * W * .02 - sx * 40 * (1 + i * .25), x0 = W * (i * spread - .1) + off, w = W * (.07 + (i % 3) * .05);
@@ -104,7 +88,6 @@ function createBgfx(c, env) {
     star(cx, cy, r, t / 20000); ctx.fillStyle = "#000"; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = line; ctx.stroke();
     star(cx, cy, r * .56, -t / 14000); ctx.fillStyle = inner; ctx.fill();
   }
-  // a wheel of broken arcs, like a turning gear
   function wheel(cx, cy, r, t, colA, colB) {
     for (let k = 0; k < 3; k++) {
       const rr = r * (1 - k * .24), segs = 7 + k * 2, dir = k % 2 ? -1 : 1, rot = t / (16000 + k * 6000) * dir;
@@ -126,27 +109,26 @@ function createBgfx(c, env) {
       const a0 = rot + i * TAU / n, a1 = a0 + TAU / n;
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a0) * far, cy + Math.sin(a0) * far); ctx.lineTo(cx + Math.cos(a1) * far, cy + Math.sin(a1) * far); ctx.closePath(); ctx.fill();
     }
-    cached("vg" + vignette, g => {   // a fixed vignette, so it can be painted once
+    cached("vg" + vignette, g => {
       const vx = W * .7, vy = H * .5, v = g.createRadialGradient(vx, vy, m * .12, vx, vy, far * .7); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, vignette);
       g.fillStyle = v; g.fillRect(0, 0, W, H);
     });
   }
 
-  // Persona 5 and Persona 5 Royal: one set of scenes, two palettes
   const slashScenes = pal => ({
-    home(t) {      // slashes, a star and a clock ring
+    home(t) {
       diag(pal.base); slashes(pal.slashes, 3, t, .34, H * .55); thin(pal.line, [.46], t, H * .55);
       emblem(W * .8 - sx * 60, H * .3 - sy * 40, m * .3, t, pal.line, pal.inner);
       ring(W * .26 - sx * 70, H * .64 - sy * 50, m * .56, t / 60000, pal.ring, 12);
       drawShards(pal.shard, pal.shard); if (pal.glint) drawGlints(t, pal.glint);
     },
-    projects(t) {  // a turning wheel, like Mementos
+    projects(t) {
       diag(pal.base); slashes(pal.slashes, 2, t, .5, H * .4);
       wheel(W * .3 - sx * 40, H * .58 - sy * 30, m * .52, t, pal.wheelA, pal.wheelB);
       star(W * .3 - sx * 40, H * .58 - sy * 30, m * .13, t / 12000); ctx.fillStyle = pal.inner; ctx.fill();
       drawShards(pal.shard, pal.shard); if (pal.glint) drawGlints(t, pal.glint);
     },
-    skills(t) {    // a star in a ring, with cards orbiting it
+    skills(t) {
       diag(pal.base); slashes(pal.slashes, 2, t, .6, H * .3);
       const cx = W * .7 - sx * 50, cy = H * .5 - sy * 30;
       ring(cx, cy, m * .5, t / 30000, pal.ring, 24);
@@ -154,12 +136,12 @@ function createBgfx(c, env) {
       orbitCards(cx, cy, t, pal.cardFill, pal.cardLine);
       drawShards(pal.shard, pal.shard); if (pal.glint) drawGlints(t, pal.glint);
     },
-    about(t) {     // slashes with a big turning star
+    about(t) {
       diag(pal.base); slashes(pal.slashes, 5, t, .24, H * .55); thin(pal.line, [.18, .68], t, H * .55);
       emblem(W * .8 - sx * 70, H * .72 - sy * 50, m * .46, t, pal.line, pal.inner);
       drawShards(pal.shard, pal.shard); if (pal.glint) drawGlints(t, pal.glint);
     },
-    contact(t) {   // rays from behind the card, with scrolling banners
+    contact(t) {
       fill(pal.contactBase);
       rays(W * .7 - sx * 50, H * .5 - sy * 30, t, pal.rays, "rgba(0,0,0,.88)");
       band(H * .76, -.08, "#fff", "#000", "SAY HELLO  //  GET IN TOUCH  //  ", t * .05);
@@ -181,11 +163,9 @@ function createBgfx(c, env) {
     rays: [wideHex("#b8000f"), wideHex("#d9a400")], bandB: wideHex("#ffc61a"), bandInk: "#000",
   });
 
-  // Persona 3 Reload: the moon, the clock, the Dark Hour, the Velvet Room
   const p3r = {
     home(t) {
       fill(["#000", "#05235e", "#0a4ab8"]);
-      // the moon shows today's real phase (same maths as the home-screen calendar)
       const x = W * .74 - sx * 40, y = H * .23 - sy * 30, r = m * .13;
       const f = ((((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530589) + 29.530589) % 29.530589 / 29.530589;
       const off = f < .5 ? -r * 2.1 * (f / .5) : r * 2.1 * (1 - (f - .5) / .5);
@@ -194,7 +174,7 @@ function createBgfx(c, env) {
       ring(W * .28 - sx * 70, H * .62 - sy * 50, m * .62, t / 60000, "160,235,255", 12);
       drawShards("120,215,255", "220,250,255");
     },
-    projects(t) {  // the Dark Hour
+    projects(t) {
       fill(["#000", "#06352a", "#0c6b4f"]);
       const x = W * .5 - sx * 30, y = H * .36 - sy * 20;
       glow(x, y, m * .6, "140,255,200", .35); disc(x, y, m * .2, "#c9ffe6"); disc(x + m * .03, y - m * .02, m * .19, "rgba(6,53,42,.35)");
@@ -207,7 +187,7 @@ function createBgfx(c, env) {
       });
       drawShards("110,255,190", "200,255,230");
     },
-    skills(t) {    // the Velvet Room
+    skills(t) {
       fill(["#000", "#14126b", "#3a2aa8"]);
       const cx = W * .68 - sx * 50, cy = H * .5 - sy * 30; glow(cx, cy, m * .8, "120,100,255", .3);
       for (let k = 0; k < 4; k++) { ctx.setLineDash([m * .02, m * .03]); ring(cx, cy, m * (.2 + k * .14), t / (15000 + k * 8000) * (k % 2 ? -1 : 1), "190,170,255", 0); }
@@ -215,7 +195,7 @@ function createBgfx(c, env) {
       orbitCards(cx, cy, t, "rgba(120,100,255,.25)", "rgba(215,200,255,.7)");
       drawShards("150,130,255", "225,215,255");
     },
-    about(t) {     // blue glass slabs around a big clock ring
+    about(t) {
       diag(["#000", "#08306f", wideHex("#1456c4")]);
       glow(W * .22 - sx * 30, H * .25 - sy * 20, m * .5, "120,200,255", .3);
       for (let i = 0; i < 4; i++) {
@@ -227,7 +207,7 @@ function createBgfx(c, env) {
       ring(W * .8 - sx * 60, H * .72 - sy * 40, m * .36, -t / 40000, "170,220,255", 12);
       drawShards("120,200,255", "220,245,255");
     },
-    contact(t) {   // blue rays from behind the card, with scrolling banners
+    contact(t) {
       fill(["#000", "#04153a", "#000"]);
       rays(W * .7 - sx * 50, H * .5 - sy * 30, t, [wideHex("#1456c4"), "#0a2f78"], "rgba(1,6,20,.88)");
       band(H * .76, -.08, "#eaf4ff", "#04122f", "SAY HELLO  //  GET IN TOUCH  //  ", t * .05);
@@ -239,12 +219,10 @@ function createBgfx(c, env) {
   const scenes = { p5, p5r, p3r };
   const pick = () => { const set = scenes[theme()] || p5; return set[scene] || set.home; };
 
-  // one static frame: used for reduced motion and when the visitor pauses the background
   function still() { pick()(lastT); }
   function frame(t) {
     if (paused || reduced || holds > 0) { running = false; return; }
     requestAnimationFrame(frame);
-    // Drawn about 60 to 80 times a second, on every nth frame with n a whole number (1 at 60 Hz, 2 at 120 to 165 Hz, 3 at 240 Hz), so the spacing stays even.
     const raw = t - lastRaf; lastRaf = t;
     if (raw > 0 && raw < 100) { frameMs = frameMs ? frameMs + (raw - frameMs) * .1 : raw; baseMs = baseMs ? Math.min(baseMs * 1.0004, frameMs) : frameMs; }
     adapt(t);
@@ -260,7 +238,6 @@ function createBgfx(c, env) {
     drawMs += (performance.now() - t0 - drawMs) * .1; draws++;
   }
 
-  // Adaptive quality: if the frame interval stays well above normal for a couple of seconds, render with fewer pixels, then less often. It never goes back up, so it can't flip-flop.
   const CAPS = env.maxPx ? [env.maxPx, 1.8e6, 1.0e6, 0.6e6] : [1.3e6, 1.0e6, 0.7e6, 0.5e6];
   let quality = env.maxPx ? 1 : 0, baseMs = 0, slow = 0, checkAt = 0, lastCss = null, drawMs = 0, draws = 0, drawsAt = 0, drawFps = 0;
   function adapt(t) {
@@ -274,10 +251,9 @@ function createBgfx(c, env) {
   function start() { if (!running && !paused && !reduced && holds === 0) { running = true; prevT = 0; lastRaf = 0; phase = 0; requestAnimationFrame(frame); } }
 
   const api = {
-    // css size and device pixel ratio of the area to cover
     resize(cssW, cssH, dpr) {
       lastCss = [cssW, cssH, dpr];
-      const cap = CAPS[quality]; let k = Math.min(dpr || 1, cap > 2e6 ? 2 : 1.5); const px = cssW * cssH * k * k; if (px > cap) k *= Math.sqrt(cap / px);   // keep the pixel count sane
+      const cap = CAPS[quality]; let k = Math.min(dpr || 1, cap > 2e6 ? 2 : 1.5); const px = cssW * cssH * k * k; if (px > cap) k *= Math.sqrt(cap / px);
       W = c.width = Math.max(2, Math.round(cssW * k)); H = c.height = Math.max(2, Math.round(cssH * k)); m = Math.min(W, H);
       if (paused || reduced) requestAnimationFrame(still);
     },
@@ -285,7 +261,6 @@ function createBgfx(c, env) {
     stats() { return { w: W, h: H, quality, drawMs: +drawMs.toFixed(1), drawFps, intervalMs: +frameMs.toFixed(1), wide }; },
     set(sc, th) { scene = sc || "home"; themeId = th || "p5"; redrawStill(); },
     setPaused(p) { paused = p; p ? requestAnimationFrame(still) : start(); },
-    // hold(true) freezes the wallpaper while something big animates or covers it (screen wipes, windows); calls nest
     hold(on) { holds = Math.max(0, holds + (on ? 1 : -1)); if (holds === 0) start(); },
     start() { reduced ? requestAnimationFrame(still) : start(); },
   };

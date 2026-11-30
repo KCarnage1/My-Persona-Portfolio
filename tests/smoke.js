@@ -1,5 +1,3 @@
-/* Smoke test: every screen in every look, every project and skill link, theme and song switching, the screenshot gallery,
-   and that nothing logs an error or fails to load. Run with: npm test */
 const { chromium, THEMES, collector, newPage } = require("./lib");
 const { start } = require("./server");
 
@@ -17,7 +15,7 @@ async function run(base) {
     const n = await p.$$eval(".pj-item", e => e.length);
     if (n < 8) bad(`${label}: only ${n} projects listed`);
 
-    for (let i = 0; i < n; i++) {   // every project opens with a screenshot and at least one link
+    for (let i = 0; i < n; i++) {
       if (tag === "desktop") { await p.hover(`.pj-item[data-idx="${i}"]`); await p.waitForTimeout(350); }
       else { await p.click(`.pj-item[data-idx="${i}"]`); await p.waitForTimeout(450); }
       const r = await p.evaluate(t => {
@@ -31,7 +29,7 @@ async function run(base) {
       if (tag === "mobile") { await p.keyboard.press("Escape"); await p.waitForTimeout(400); }
     }
 
-    if (theme === "p5" || tag === "desktop") {   // gallery switching
+    if (theme === "p5" || tag === "desktop") {
       await p.goto(base + "#projects"); await p.waitForTimeout(2200);
       const thumbs = p.locator(".thumb-btn");
       if (tag === "desktop" && await thumbs.count() > 1) {
@@ -41,7 +39,7 @@ async function run(base) {
       }
     }
 
-    await p.goto(base + "#skills"); await p.waitForTimeout(2400);   // every skill has linked projects or a note
+    await p.goto(base + "#skills"); await p.waitForTimeout(2400);
     let links = 0;
     for (let g = 0; g < 3; g++) {
       await p.click("#sk-tab-" + g); await p.waitForTimeout(350);
@@ -55,14 +53,13 @@ async function run(base) {
     }
     log.push(`${label}: ${n} projects, ${links} skill links`);
 
-    for (const s of ["about", "contact"]) {   // the other screens render
+    for (const s of ["about", "contact"]) {
       await p.goto(base + "#" + s); await p.waitForTimeout(1800);
       if (await p.evaluate(() => document.body.dataset.screen) !== s) bad(`${label}: ${s} did not open`);
     }
     await p.context().close();
   }
 
-  // look and song switching with T, in the worker path and in the main-thread fallback
   for (const [name, init] of [["worker", () => {}], ["no-offscreen", () => { delete window.OffscreenCanvas; }]]) {
     const p = await newPage(b, { theme: "p5", music: true }); collector("switch " + name, problems)(p);
     await p.context().addInitScript(init);
@@ -78,7 +75,6 @@ async function run(base) {
     await p.context().close();
   }
 
-  // deep links, Copy link, installable files, offline
   for (const [viewport, tag] of [[{ width: 1360, height: 900 }, "desktop"], [{ width: 390, height: 844 }, "mobile"]]) {
     const p = await newPage(b, { viewport, theme: "p3r" }); collector("deep link " + tag, problems)(p);
     await p.goto(base + "#projects/nebula"); await p.waitForTimeout(3000);
@@ -100,7 +96,7 @@ async function run(base) {
   }
   { const m = await (await fetch(base + "manifest.webmanifest")).json();
     if (!m.name || !m.icons.some(i => i.purpose === "maskable") || m.display !== "standalone") bad("manifest is missing name, maskable icon or standalone display"); }
-  { // offline: load once, wait for the service worker, go offline, reload
+  {
     const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } }); await ctx.addInitScript(() => localStorage.setItem("pf:musicOn", "false"));
     const p = await ctx.newPage(); p.on("pageerror", e => bad("offline page error: " + e.message));
     const failed = []; p.on("requestfailed", r => { const u = r.url(); if (!/\/assets\/music\/|api\.github\.com/.test(u)) failed.push(u.replace(base, "/")); });
@@ -114,21 +110,20 @@ async function run(base) {
     await ctx.close();
   }
 
-  // game controller (a mocked pad) and the look-specific boot card
   { const p = await newPage(b, { theme: "p3r" }); collector("gamepad", problems)(p);
     await p.addInitScript(() => { window.__pad = { buttons: Array.from({ length: 16 }, () => ({ pressed: false })), axes: [0, 0] }; navigator.getGamepads = () => [window.__pad]; });
     await p.goto(base); await p.waitForTimeout(3200);
     await p.evaluate(() => dispatchEvent(new Event("gamepadconnected")));
     const tap = async i => { await p.evaluate(i => { __pad.buttons[i].pressed = true; }, i); await p.waitForTimeout(120); await p.evaluate(i => { __pad.buttons[i].pressed = false; }, i); await p.waitForTimeout(160); };
-    await tap(13); await tap(13);   // down twice: third menu item
+    await tap(13); await tap(13);
     const sel = await p.evaluate(() => Model.state.menuIndex);
     if (sel !== 2) bad(`gamepad: d-pad down twice should select item 3, got ${sel}`);
-    await tap(0); await p.waitForTimeout(2200);   // A opens it
+    await tap(0); await p.waitForTimeout(2200);
     const scr = await p.evaluate(() => document.body.dataset.screen);
     if (scr !== "about") bad(`gamepad: A should open the selected section (About), got ${scr}`);
-    await tap(5); await p.waitForTimeout(2200);   // RB: next section
+    await tap(5); await p.waitForTimeout(2200);
     if (await p.evaluate(() => document.body.dataset.screen) !== "contact") bad("gamepad: RB did not go to the next section");
-    await tap(1); await p.waitForTimeout(2200);   // B: back to the menu
+    await tap(1); await p.waitForTimeout(2200);
     await p.context().close(); }
   for (const [theme, word] of [["p5", "TAKE YOUR TIME"], ["p5r", "CURTAIN UP"], ["p3r", "DARK HOUR"]]) {
     const p = await newPage(b, { theme }); await p.goto(base);

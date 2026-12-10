@@ -100,6 +100,36 @@ const Model = {
       ],
     },
     {
+      id: "fnaz2", repo: "Five-Nights-At-Zayed-2", cat: "game", year: "2026", color: "#ff5d73", cover: "5 NIGHTS 2",
+      shots: [
+        { src: "assets/projects/fnaz2-1.jpg", alt: "Five Nights at Zayed's 2 main menu: four animatronics on a show stage under party bunting, with the menu on the left" },
+        { src: "assets/projects/fnaz2-2.jpg", alt: "Night 1 at 12 AM: the dark hallway with a phone call at the top and buttons for seal vents, mask, light, cameras" }],
+      title: "FIVE NIGHTS AT ZAYED'S 2", tag: "JavaScript · three.js",
+      desc: "The sequel, playable in the browser and as a desktop app. There are no doors: survive until 6 AM with a flashlight, a mask, the cameras and a music box. Online co-op and versus modes, in 3D.",
+      highlights: [
+        "Plays in the browser, on phones too, and ships as desktop apps for Windows and Mac (Apple Silicon and Intel) from GitHub releases.",
+        "Rooms and characters are 3D, rendered with three.js. In Versus, one player walks an animatronic in first person (WASD and mouse) while the other guards the office.",
+        "Online co-op and versus run peer to peer over PeerJS, joined with a room code or an invite link.",
+        "63 recorded voice lines for the characters, spoken when they reach a vent or the hall, get in or leave.",
+        "Accessibility options: text size, a high-contrast HUD, shape and text cues, captions for sounds with a direction arrow, an Assist setting, rebindable keys and gamepad support.",
+        "The repo includes a Rust port of the AI step function, built with wasm-bindgen and checked against cases recorded from the JavaScript version.",
+        "Nights 1 and 2 are open; nights 3 to 6 are built and unlock in a later update.",
+      ],
+      study: {
+        problem: "A horror game that scares through limited tools instead of doors, plays well on a phone as well as a PC, and can be shared with one link.",
+        approach: "A JavaScript and three.js game bundled with esbuild. GitHub Pages hosts the web version and a release workflow builds the Windows and Mac apps with Electron. Co-op and Versus talk peer to peer, so there is no game server to run.",
+        learned: "Giving each animatronic its own way into the office and its own speed did more for the game than any single new feature. Versus made balance a two-sided problem, so the numbers needed their own checks.",
+        checks: "A tests folder of about 29 scripts covers the AI, co-op, versus, balance, audio, offline mode, mobile and more, run with tests/all.sh. GitHub Actions deploys the web version on every push to main and builds the desktop apps on each release.",
+      },
+      stack: ["JavaScript", "three.js", "Electron", "PeerJS", "esbuild", "Rust", "wasm-bindgen"],
+      links: [
+        { label: "Play live in your browser", url: "https://kcarnage1.github.io/Five-Nights-At-Zayed-2/", primary: true },
+        { label: "Download", url: "https://github.com/KCarnage1/Five-Nights-At-Zayed-2/releases/latest" },
+        { label: "Code", url: "https://github.com/KCarnage1/Five-Nights-At-Zayed-2" },
+        { label: "CI runs", url: "https://github.com/KCarnage1/Five-Nights-At-Zayed-2/actions" },
+      ],
+    },
+    {
       id: "ultraniko", repo: "UltraNiko-Updated", cat: "mod", year: "2026", color: "#f5c518", cover: "NIKO",
       shots: [{ src: "assets/projects/ultraniko-1.jpg", alt: "The mod's icon: a Niko plush holding a light bulb" }],
       title: "ULTRANIKO UPDATED", tag: "ULTRAKILL mod",
@@ -273,7 +303,7 @@ const Model = {
       "I learn best by **building something, breaking it, and working out why it broke.** Most of what I know came from small projects where I got stuck, looked things up, and eventually got them working.",
     ] },
     { h: "What I've built", items: [
-      "Lately I've been shipping bigger things: **Jiran Connect,** a bilingual community platform built with Next.js and Supabase, **Nebula,** a Roblox launcher written in Rust, and **Five Nights at Zayed's,** a desktop horror game with online multiplayer over WebRTC.",
+      "Lately I've been shipping bigger things: **Jiran Connect,** a bilingual community platform built with Next.js and Supabase, **Nebula,** a Roblox launcher written in Rust, and **Five Nights at Zayed's** with its sequel, desktop horror games with online multiplayer.",
       "Alongside those are four smaller systems, each with its own repo and tests: a **cloud task manager** with a Java backend, an **automated backup tool** in Python, a **server monitoring dashboard** with live charts, and a **library management system** in Java that I rewrote in C++ to compare the two. Building the backup tool taught me to test against broken storage, because that's where the bugs were.",
     ] },
     { h: "How I work", items: [

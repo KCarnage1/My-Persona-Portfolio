@@ -9,7 +9,7 @@ self.onmessage = e => {
     self.postMessage({ type: ok ? "ready" : "unsupported" });
   } else if (d.type === "init") {
     if (self.fonts && typeof FontFace !== "undefined" && d.fontUrl) new FontFace("Anton", `url(${d.fontUrl})`).load().then(ff => self.fonts.add(ff)).catch(() => {});
-    api = createBgfx(d.canvas, { reduced: d.reduced, p3: d.p3, maxPx: 3.2e6, raf, makeLayer: (w, h) => new OffscreenCanvas(w, h) });
+    api = createBgfx(d.canvas, { reduced: d.reduced, p3: d.p3, coarse: d.coarse, maxPx: 3.2e6, raf, makeLayer: (w, h) => new OffscreenCanvas(w, h) });
     api.resize(d.w, d.h, d.dpr); api.set(d.scene, d.theme); api.start();
   } else if (!api) return;
   else if (d.type === "resize") api.resize(d.w, d.h, d.dpr);

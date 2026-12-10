@@ -133,6 +133,17 @@ async function run(base) {
     await p.context().close();
   }
 
+  { const { devices } = require("playwright");
+    const ctx = await b.newContext({ ...devices["Pixel 5"] }); const p = await ctx.newPage(); collector("phone", problems)(p);
+    const music = []; p.on("request", r => { if (r.url().includes("/assets/music/")) music.push(r.url()); });
+    await p.goto(base); await p.waitForTimeout(3500);
+    if (music.length) bad("phone: the song was requested before any tap (" + music.length + " requests)");
+    await p.tap("#stage"); await p.waitForTimeout(3000);
+    if (!music.length) bad("phone: the first tap did not start the music");
+    const small = await p.evaluate(() => [...document.querySelectorAll("button,a,.menu-item,.tab,.pj-item,.sk-item,.chip,summary")].filter(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width && r.height && c.visibility !== "hidden" && (r.width < 40 || r.height < 40) && !e.classList.contains("skip-link") && !e.closest("[hidden]"); }).map(e => (e.id || e.className || e.tagName) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height)));
+    if (small.length) bad("phone: tap targets under 40 px: " + small.slice(0, 5).join(", "));
+    await ctx.close(); }
+
   await b.close();
   console.log(log.join("\n"));
   return problems;

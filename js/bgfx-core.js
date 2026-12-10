@@ -226,7 +226,7 @@ function createBgfx(c, env) {
     const raw = t - lastRaf; lastRaf = t;
     if (raw > 0 && raw < 100) { frameMs = frameMs ? frameMs + (raw - frameMs) * .1 : raw; baseMs = baseMs ? Math.min(baseMs * 1.0004, frameMs) : frameMs; }
     adapt(t);
-    if (skipN === 0 || (++tick % 30 === 0)) skipN = Math.max(1, Math.ceil(11 / Math.max(frameMs, 1)));
+    if (skipN === 0 || (++tick % 30 === 0)) skipN = Math.max(1, Math.ceil((env.coarse ? 28 : 11) / Math.max(frameMs, 1)));
     if (prevT && ++phase < skipN) return;
     phase = 0;
     const dt = t - prevT;

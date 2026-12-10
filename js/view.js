@@ -371,9 +371,13 @@ const View = {
   },
 
   openOverlay(el, focusEl) {
-    el.hidden = false; void el.offsetWidth; el.classList.add("open");
+    el.hidden = false;
     if (!el._held) { el._held = true; window.BGFX && BGFX.hold(true); }
-    (focusEl || el.querySelector("[tabindex='-1']")).focus({ preventScroll: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (el.hidden) return;
+      el.classList.add("open");
+      (focusEl || el.querySelector("[tabindex='-1']")).focus({ preventScroll: true });
+    }));
   },
   closeOverlay(el) {
     el.classList.remove("open");

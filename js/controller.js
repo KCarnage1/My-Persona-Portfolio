@@ -58,8 +58,9 @@ const Controller = {
     const dir = from >= 0 && to < from ? -1 : 1;
     const label = screen === "home" ? "MENU" : screen.toUpperCase();
     const kicker = screen === "home" ? "Back to" : String(to + 1).padStart(2, "0") + " / 04";
-    View.wipe(label, kicker, dir, () => this.enter(screen), () => {
+    View.wipe(label, kicker, dir, () => this.enter(screen, false), () => {
       this.transitioning = false;
+      this.focusScreen(screen);
       if (this.fromHash() !== Model.state.screen) this.go(this.fromHash(), false);
       else after && after();
     });
@@ -90,12 +91,16 @@ const Controller = {
     setTimeout(schedule, 1200);
   },
 
-  enter(screen) {
+  enter(screen, focus = true) {
     Model.state.screen = screen;
     this.build(screen);
     View.showScreen(screen);
     if (screen === "projects") this.loadProjects();
     if (screen === "skills") View.showSkillGroup(Model.skills, Model.state.skillGroup, Model.state.skill, { fromZero: true });
+    if (focus) this.focusScreen(screen);
+  },
+
+  focusScreen(screen) {
     if (screen === "home") View.els.menuItems[Model.state.menuIndex].focus({ preventScroll: true });
     else document.getElementById("stage").focus({ preventScroll: true });
   },
@@ -370,8 +375,11 @@ const Controller = {
   },
 
   bindScroll() {
+    let queued = false;
     Object.values(View.els.screens).forEach(s => s.addEventListener("scroll", () => {
-      if (s.classList.contains("active")) View.updateScroll(s);
+      if (queued || !s.classList.contains("active")) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; View.updateScroll(s); });
     }, { passive: true }));
     View.els.toTop.addEventListener("click", () => { View.els.screens[Model.state.screen].scrollTop = 0; this.play(); document.getElementById("stage").focus({ preventScroll: true }); });
   },

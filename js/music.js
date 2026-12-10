@@ -17,6 +17,8 @@ const Music = {
       viz: $("mp-viz"), list: $("mp-list"), title: $("mp-title"), credit: $("mp-credit"),
     });
     this.tracks = Model.music;
+    this.coarse = matchMedia("(pointer:coarse)").matches;
+    if (this.coarse) this.audio.preload = "none";
     this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.volume = Model.pref("musicVolume", 0.6);
     this.vol.value = Math.round(this.volume * 100);
@@ -69,7 +71,7 @@ const Music = {
     }
 
     this.sync(); this.paint();
-    if (this.wanted) this.autostart();
+    if (this.wanted) this.coarse ? this.deferStart() : this.autostart();
   },
 
   say(msg) { this.status.textContent = msg; },
@@ -152,6 +154,13 @@ const Music = {
     }
     this.sync();
     if (!this.playing || this.mutedAuto) this.armUnlock();
+  },
+
+  deferStart() {
+    this.restorePosition();
+    document.body.classList.add("music-pending");
+    this.say("Tap anywhere to start the music.");
+    this.armUnlock();
   },
 
   armUnlock() {

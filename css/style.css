@@ -17,7 +17,12 @@
 :root[data-theme=p3r] #menu,:root[data-theme=p3r] #menu-caption,:root[data-theme=p3r] #calendar{transform:none}
 :root[data-theme=p5r] .menu-item.sel::before{background:#ffc61a}
 
-@media(pointer:coarse){:root{--tap:2.75rem}}
+@media(pointer:coarse){
+  :root{--tap:2.75rem}
+  a,button,summary,label,.menu-item,.pj-item,.sk-item,.chip,.tab,.thumb-btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  a:active,button:active,.menu-item:active,.pj-item:active,.sk-item:active,.chip:active,.tab:active{opacity:.82}
+  .pj-item,.card{content-visibility:auto;contain-intrinsic-size:auto 5.5rem}
+}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:var(--black);color:#fff;font-family:var(--body);-webkit-font-smoothing:antialiased}
 body.cursor-on,body.cursor-on *{cursor:none!important}
@@ -47,7 +52,7 @@ body.fx #bg::after{content:"";position:absolute;inset:0;pointer-events:none;back
 #bg::before{content:"";position:absolute;inset:-10% -10% -10% 30%;z-index:1;background:linear-gradient(100deg,transparent 0,rgba(0,0,0,.4) 30%);transform:translateX(70%) skewX(-12deg);transition:transform .9s var(--snap);pointer-events:none}
 body:not([data-screen=home]) #bg::before{transform:translateX(-40%) skewX(-12deg)}
 
-#shell{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column}
+#shell{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 #hud-top{position:relative;z-index:30;display:flex;align-items:center;gap:1rem;height:var(--hud);padding:0 var(--gutter);font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .hud-tag{min-height:var(--tap);background:var(--black);padding:.3rem .9rem;transform:skewX(-14deg);border-left:4px solid var(--red);white-space:nowrap;transition:background .25s,translate .3s var(--ease)}
 .hud-tag i{color:var(--red-hi);font-style:normal}
@@ -390,7 +395,7 @@ body.booting .pane{transform:translateX(0) skewX(-14deg)}
 .overlay.open .overlay-bg{opacity:1}
 .modal-panel{position:relative;height:100%;width:min(720px,100%);display:flex;flex-direction:column;overflow:hidden;background:var(--deep);border-left:4px solid var(--pc,var(--red));box-shadow:-14px 0 0 rgba(0,0,0,.6);transform:translateX(105%);transition:transform .5s var(--snap);outline:none}
 .overlay.open .modal-panel{transform:none}
-#modal-body{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--pc,var(--red)) transparent}
+#modal-body{flex:1;padding-bottom:env(safe-area-inset-bottom,0);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--pc,var(--red)) transparent}
 .modal-close{position:absolute;top:.9rem;right:.9rem;z-index:3;min-height:var(--tap);background:#fff;color:var(--black);font-weight:800;font-size:.85rem;padding:.35rem .5rem .35rem .9rem;transform:skewX(-10deg);box-shadow:4px 4px 0 var(--black);transition:background .2s,color .2s}
 .modal-close .key{background:var(--black);color:#fff;margin:0 0 0 .5rem}
 .modal-close:hover{background:var(--red);color:#fff}
@@ -439,9 +444,9 @@ body.booting .pane{transform:translateX(0) skewX(-14deg)}
 .help-panel .key{background:var(--black);color:#fff}
 .help-panel dd{font-weight:600;font-size:.92rem}
 
-#toast{position:fixed;left:50%;bottom:3.4rem;z-index:950;translate:-50% 150%;opacity:0;background:#fff;color:var(--black);font-weight:800;padding:.6rem 1.3rem;transform:skewX(-10deg);box-shadow:6px 6px 0 var(--hard);transition:translate .45s var(--back),opacity .3s;pointer-events:none;max-width:calc(100% - 2rem)}
+#toast{position:fixed;left:50%;bottom:calc(3.4rem + env(safe-area-inset-bottom,0px));z-index:950;translate:-50% 150%;opacity:0;background:#fff;color:var(--black);font-weight:800;padding:.6rem 1.3rem;transform:skewX(-10deg);box-shadow:6px 6px 0 var(--hard);transition:translate .45s var(--back),opacity .3s;pointer-events:none;max-width:calc(100% - 2rem)}
 #toast.show{translate:-50% 0;opacity:1}
-#to-top{position:fixed;right:var(--gutter);bottom:3.2rem;z-index:40;width:2.9rem;height:2.9rem;background:var(--red);color:#fff;font-size:1rem;transform:skewX(-10deg);box-shadow:4px 4px 0 var(--black);opacity:0;translate:0 20px;pointer-events:none;visibility:hidden;transition:opacity .3s,translate .35s var(--ease),background .2s,visibility .3s}
+#to-top{position:fixed;right:max(var(--gutter),env(safe-area-inset-right,0px));bottom:calc(3.2rem + env(safe-area-inset-bottom,0px));z-index:40;width:2.9rem;height:2.9rem;background:var(--red);color:#fff;font-size:1rem;transform:skewX(-10deg);box-shadow:4px 4px 0 var(--black);opacity:0;translate:0 20px;pointer-events:none;visibility:hidden;transition:opacity .3s,translate .35s var(--ease),background .2s,visibility .3s}
 #to-top.show{opacity:1;translate:0;pointer-events:auto;visibility:visible}
 #to-top:hover{background:#fff;color:var(--black)}
 #to-top:active{translate:2px 2px}
@@ -623,7 +628,7 @@ body.booting .pane{transform:translateX(0) skewX(-14deg)}
 }
 @media(prefers-reduced-motion:reduce){.calling-card.sent .stamp{animation:none;opacity:1}}
 
-.music-hint{display:none;position:fixed;left:50%;bottom:3.4rem;z-index:55;translate:-50% 0;white-space:nowrap;background:#fff;color:var(--black);font:800 .78rem var(--body);letter-spacing:.1em;text-transform:uppercase;padding:.5rem 1.1rem;transform:skewX(-10deg);box-shadow:5px 5px 0 var(--hard);pointer-events:none;animation:hintIn .5s var(--ease)}
+.music-hint{display:none;position:fixed;left:50%;bottom:calc(3.4rem + env(safe-area-inset-bottom,0px));z-index:55;translate:-50% 0;white-space:nowrap;background:#fff;color:var(--black);font:800 .78rem var(--body);letter-spacing:.1em;text-transform:uppercase;padding:.5rem 1.1rem;transform:skewX(-10deg);box-shadow:5px 5px 0 var(--hard);pointer-events:none;animation:hintIn .5s var(--ease)}
 body.music-pending .music-hint{display:block}
 @keyframes hintIn{from{opacity:0}}
 @media(max-width:820px){.music-hint{left:1rem;bottom:.8rem;translate:0 0;font-size:.7rem;padding:.4rem .9rem}}
